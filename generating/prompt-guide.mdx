@@ -1,0 +1,136 @@
+---
+title: "Writing effective prompts for AI image generation"
+description: "Learn how to write prompts in Easy Diffusion: positive and negative prompts, attention syntax, weighted prompts, prompt sets, and batch generation."
+---
+
+A prompt is the text instruction you give to the AI. The quality of your results depends heavily on how you phrase that instruction. Easy Diffusion supports both a plain-English prompt and a set of special syntax features that give you fine-grained control over emphasis, variation, and batch generation. This guide covers both the basics and the advanced features built into the UI.
+
+## Positive and negative prompts
+
+Every generation in Easy Diffusion uses two text fields:
+
+**Positive prompt** — describes what you want in the image. The model tries to include everything you mention here.
+
+**Negative prompt** — lists things you want excluded. Click the **Negative Prompt** label to expand this field. Common values include:
+
+```text
+blurry, low quality, deformed, extra limbs, watermark, text
+```
+
+The negative prompt is one of the most reliable ways to improve output quality. If you consistently see a specific artifact — a watermark, distorted hands, oversaturated colors — add it to your negative prompt.
+
+<Tip>
+A strong negative prompt like `low quality, worst quality, bad anatomy, blurry` works well as a starting baseline for most models and can be saved as a default in your browser session.
+</Tip>
+
+## Attention and emphasis
+
+Use `+` and `-` directly in the prompt text to increase or decrease the model's attention on a word or phrase:
+
+```text
+apple++ falling from a tree
+```
+
+Each `+` increases the weight of the preceding word by a factor of approximately `1.1`. Each `-` decreases it. You can stack multiple characters:
+
+- `apple++` — moderately emphasized.
+- `apple++++` — strongly emphasized.
+- `apple--` — de-emphasized; the model will still consider it but with lower weight.
+
+This is the quickest way to steer the composition without rewriting the entire prompt.
+
+## Weighted prompts
+
+For precise numeric control, wrap a word or phrase in parentheses and follow with a decimal weight:
+
+```text
+(red)2.4 (dragon)1.2
+```
+
+| Weight range | Effect |
+|---|---|
+| `0.1 – 0.5` | Strong de-emphasis; the concept may barely appear. |
+| `0.6 – 0.9` | Mild de-emphasis. |
+| `1.0` | Neutral — identical to not specifying a weight. |
+| `1.1 – 1.5` | Moderate emphasis. |
+| `1.6 – 2.5` | Strong emphasis. |
+| `> 2.5` | Very strong emphasis; can cause artifacts or oversaturation. |
+
+Weighted prompts work best with the v3.0 (diffusers) and v3.5 (Forge) backends, which support extended prompt lengths beyond the 77-token CLIP limit.
+
+## Prompt Matrix
+
+Generate a set of variations from a single prompt by separating alternatives with `|`:
+
+```text
+a photo of an astronaut | illustration | cinematic lighting
+```
+
+Easy Diffusion interprets each `|`-separated segment as a style or modifier variant and generates one image per combination. The **Make Image** button updates to show the total image count before you click.
+
+Use Prompt Matrix when you want to:
+- Compare the same subject across multiple art styles.
+- Quickly evaluate lighting or mood variations.
+- Build a reference sheet with minimal setup.
+
+## Prompt Set
+
+Use curly braces with comma-separated values to expand a single prompt into multiple subject variations:
+
+```text
+a photo of {moon,earth}
+```
+
+This produces two images — one for each value in the set. You can combine Prompt Set and Prompt Matrix:
+
+```text
+a photo of {moon,earth} | illustration | cinematic lighting
+```
+
+This generates six images (2 subjects × 3 style variants).
+
+## Multiple prompts from a file
+
+Click **Load from a file** (next to the prompt text box) to queue a batch of prompts from a plain text file. Each line in the file becomes a separate image task. This is useful for:
+
+- Running overnight batch generations.
+- Systematically testing a set of prompt variations.
+- Re-generating a saved prompt list from a previous session.
+
+You can also type multiple prompts directly into the prompt box — one per line — and Easy Diffusion will queue them all.
+
+## Image Modifiers library
+
+Click **+ Image Modifiers** to open a searchable panel of curated style tags. Tags are grouped by category (art styles, mediums, artists, lighting, etc.) and include thumbnail previews where available.
+
+Click any modifier to append it to your prompt. Right-click a modifier to temporarily disable it without removing it. Use **Ctrl+Mouse Wheel** over an active modifier to adjust its weight incrementally.
+
+You can also create custom modifier categories with custom thumbnails. Place your custom modifier definitions in the Easy Diffusion configuration and they appear alongside the built-in library.
+
+## Tips for quality prompts
+
+<AccordionGroup>
+  <Accordion title="Be specific about subject, medium, and style">
+    Vague prompts produce vague results. Instead of `a forest`, try `a misty pine forest at dawn, volumetric lighting, digital art, 8k`. Specify the medium (photograph, oil painting, digital art), the style or artist (impressionist, Studio Ghibli), and lighting conditions.
+  </Accordion>
+  <Accordion title="Put the most important elements first">
+    CLIP tokenizes your prompt left-to-right and the earlier tokens generally carry more weight. Place the main subject at the start and style/quality modifiers at the end.
+  </Accordion>
+  <Accordion title="Use the negative prompt for consistent cleanup">
+    Rather than trying to describe the absence of something in the positive prompt, use the negative prompt. `no watermark` in the positive prompt is less effective than `watermark` in the negative prompt.
+  </Accordion>
+  <Accordion title="Combine style keywords strategically">
+    Mixing styles from different domains can produce unique results: `watercolor painting, cyberpunk, by Monet`. But too many competing styles can produce incoherent outputs — test combinations in small batches first.
+  </Accordion>
+  <Accordion title="Use embeddings for concept anchoring">
+    Textual Inversion embeddings let you reference complex concepts (a specific style, character, or object) with a single token. Click **+ Embedding** to browse and insert loaded embeddings into your prompt.
+  </Accordion>
+</AccordionGroup>
+
+## NSFW content
+
+Easy Diffusion includes a built-in NSFW setting accessible from the **Settings** tab. When enabled, the server blocks NSFW content at generation time — the filter applies server-side and cannot be bypassed from the browser. This makes it suitable for shared or multi-user setups.
+
+<Warning>
+You are responsible for the content you generate. The license for Easy Diffusion prohibits generating content that violates laws, causes harm, spreads misinformation, or targets vulnerable groups. Review the full license terms before using the software.
+</Warning>

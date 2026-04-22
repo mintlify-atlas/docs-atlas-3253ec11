@@ -1,0 +1,264 @@
+---
+title: "POST /filter — Apply upscaling and face correction"
+description: "Apply post-processing filters such as Real-ESRGAN upscaling, GFPGAN face restoration, and CodeFormer enhancement to an existing image."
+---
+
+The `/filter` endpoint applies one or more post-processing operations to a provided image without running a full diffusion pass. It uses the same task queue and streaming infrastructure as `/render`, so you submit the request, receive a task ID, and then poll `/image/stream/{task_id}` for the result. Common uses include upscaling a previously generated image, restoring faces, or chaining both operations together.
+
+## Request body
+
+<ParamField body="image" type="string">
+  Base64-encoded source image to process. This is the only image input accepted by the filter endpoint.
+</ParamField>
+
+<ParamField body="filter" type="string | string[]">
+  Filter name or ordered list of filter names to apply. Filters are applied in sequence. Supported values:
+
+  - `"realesrgan"` — Real-ESRGAN super-resolution upscaler
+  - `"esrgan_4x"` — ESRGAN 4× upscaler
+  - `"lanczos"` — Lanczos resampling upscaler (no model required)
+  - `"nearest"` — Nearest-neighbour resampling upscaler (no model required)
+  - `"scunet"` — SCUNet denoising upscaler
+  - `"swinir"` — SwinIR upscaler
+  - `"latent_upscaler"` — Diffusion-based latent upscaler
+  - `"gfpgan"` — GFPGAN face restoration
+  - `"codeformer"` — CodeFormer face restoration
+</ParamField>
+
+<ParamField body="filter_params" type="object" default="{}">
+  Per-filter parameter overrides. The top-level keys are filter names; values are objects with filter-specific fields. See the sections below for each filter's accepted parameters.
+
+  <Expandable title="properties">
+    <ResponseField name="realesrgan" type="object">
+      Parameters for the `realesrgan` filter.
+      <Expandable title="properties">
+        <ResponseField name="upscaler" type="string">
+          Path to the Real-ESRGAN model file. Defaults to the value of `use_upscale` when set at the top level.
+        </ResponseField>
+        <ResponseField name="scale" type="number">
+          Upscaling factor. Typically `2` or `4`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="esrgan_4x" type="object">
+      Parameters for the `esrgan_4x` filter. Accepts the same `upscaler` and `scale` fields as `realesrgan`.
+    </ResponseField>
+    <ResponseField name="lanczos" type="object">
+      Parameters for the `lanczos` filter. Accepts `upscaler` (model path) and `scale` fields.
+    </ResponseField>
+    <ResponseField name="nearest" type="object">
+      Parameters for the `nearest` filter. Accepts `upscaler` (model path) and `scale` fields.
+    </ResponseField>
+    <ResponseField name="scunet" type="object">
+      Parameters for the `scunet` filter. Accepts `upscaler` (model path) and `scale` fields.
+    </ResponseField>
+    <ResponseField name="swinir" type="object">
+      Parameters for the `swinir` filter. Accepts `upscaler` (model path) and `scale` fields.
+    </ResponseField>
+    <ResponseField name="latent_upscaler" type="object">
+      Parameters for the `latent_upscaler` filter.
+      <Expandable title="properties">
+        <ResponseField name="prompt" type="string">
+          Prompt to guide the latent upscaling diffusion pass.
+        </ResponseField>
+        <ResponseField name="negative_prompt" type="string">
+          Negative prompt for the latent upscaling pass.
+        </ResponseField>
+        <ResponseField name="seed" type="number">
+          Random seed for the latent upscaling pass.
+        </ResponseField>
+        <ResponseField name="num_inference_steps" type="number">
+          Number of diffusion steps for the latent upscaler. Default `10`.
+        </ResponseField>
+        <ResponseField name="guidance_scale" type="number">
+          Guidance scale for the latent upscaling pass. Default `0`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    <ResponseField name="codeformer" type="object">
+      Parameters for the `codeformer` filter.
+      <Expandable title="properties">
+        <ResponseField name="upscale_faces" type="boolean">
+          When `true`, detected faces are also upscaled before restoration.
+        </ResponseField>
+        <ResponseField name="codeformer_fidelity" type="number">
+          Restoration fidelity. `0.0` maximises restoration quality; `1.0` preserves the original face. Range: `0.0`–`1.0`. Default `0.5`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+### Session parameters
+
+<ParamField body="session_id" type="string" default='"session"'>
+  Session identifier for task grouping and `/ping` status reporting.
+</ParamField>
+
+<ParamField body="vram_usage_level" type="string" default='"balanced"'>
+  VRAM management strategy. One of `"low"`, `"medium"`, or `"balanced"`.
+</ParamField>
+
+### Output format
+
+<ParamField body="output_format" type="string" default='"jpeg"'>
+  Output image format. One of `"jpeg"`, `"png"`, or `"webp"`.
+</ParamField>
+
+<ParamField body="output_quality" type="number" default="75">
+  Compression quality for JPEG and WebP. Range: `1`–`100`.
+</ParamField>
+
+<ParamField body="output_lossless" type="boolean" default="false">
+  Use lossless compression for WebP output.
+</ParamField>
+
+<ParamField body="save_to_disk_path" type="string">
+  Absolute server-side path to save completed images. Omit to keep images in memory only.
+</ParamField>
+
+## Response
+
+The endpoint returns a task envelope immediately:
+
+```json
+{
+  "status": "Online",
+  "queue": 0,
+  "stream": "/image/stream/4472489424",
+  "task": 4472489424
+}
+```
+
+<ResponseField name="status" type="string">
+  Current server state: `"Online"`, `"LoadingModel"`, `"Rendering"`, or `"Unavailable"`.
+</ResponseField>
+
+<ResponseField name="queue" type="number">
+  Number of tasks ahead of this one in the queue.
+</ResponseField>
+
+<ResponseField name="stream" type="string">
+  Relative URL to poll for live results via `GET`.
+</ResponseField>
+
+<ResponseField name="task" type="number">
+  Numeric task ID.
+</ResponseField>
+
+### Completed stream payload
+
+```json
+{
+  "status": "succeeded",
+  "request": {
+    "filter": "realesrgan",
+    "filter_params": { "realesrgan": { "upscaler": "realesrgan-x4plus", "scale": 4 } }
+  },
+  "models_data": { "model_paths": { "realesrgan": "realesrgan-x4plus" }, "model_params": {} },
+  "output": [
+    {
+      "data": "<base64-encoded image>",
+      "seed": 0,
+      "path_abs": null
+    }
+  ]
+}
+```
+
+## Error responses
+
+| Status | Condition |
+|--------|-----------|
+| `500` | Unhandled exception during filter processing |
+| `503` | Task queue is full |
+
+## Examples
+
+<Tabs>
+  <Tab title="Real-ESRGAN upscaling">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/filter \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "image": "<base64-encoded source image>",
+        "filter": "realesrgan",
+        "filter_params": {
+          "realesrgan": {
+            "upscaler": "realesrgan-x4plus",
+            "scale": 4
+          }
+        },
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+  <Tab title="Face restoration with CodeFormer">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/filter \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "image": "<base64-encoded source image>",
+        "filter": "codeformer",
+        "filter_params": {
+          "codeformer": {
+            "upscale_faces": true,
+            "codeformer_fidelity": 0.7
+          }
+        },
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+  <Tab title="Upscale then restore faces">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/filter \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "image": "<base64-encoded source image>",
+        "filter": ["realesrgan", "gfpgan"],
+        "filter_params": {
+          "realesrgan": {
+            "upscaler": "realesrgan-x4plus",
+            "scale": 4
+          }
+        },
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+  <Tab title="Latent upscaler">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/filter \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "image": "<base64-encoded source image>",
+        "filter": "latent_upscaler",
+        "filter_params": {
+          "latent_upscaler": {
+            "prompt": "a photorealistic cat",
+            "negative_prompt": "blurry",
+            "seed": 42,
+            "num_inference_steps": 10,
+            "guidance_scale": 0
+          }
+        },
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+### Polling the result
+
+```bash
+curl http://localhost:9000/image/stream/4472489424
+```
+
+<Tip>
+  To chain filtering with generation, submit the `/render` task first, wait for it to complete via the stream, then pass the base64 `data` field from the output directly to `/filter`.
+</Tip>

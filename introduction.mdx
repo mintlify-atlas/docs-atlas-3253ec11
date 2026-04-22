@@ -1,0 +1,74 @@
+---
+title: "Easy Diffusion: local AI image generation for everyone"
+description: "Easy Diffusion is a free, open-source desktop app that lets you generate AI artwork locally using Stable Diffusion — no technical knowledge required."
+---
+
+Easy Diffusion is a 1-click installer and browser-based interface for running Stable Diffusion on your own computer. It handles all the dependencies automatically — no Python setup, no command line, no cloud accounts. Download the installer for your operating system, run it once, and the UI opens in your browser ready to generate images from text prompts.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Hassle-free installation" icon="download">
+    No pre-installed software required. The installer downloads and configures everything — Python, model weights, and dependencies — in one step.
+  </Card>
+  <Card title="Task queue and live preview" icon="list-check">
+    Queue multiple generation tasks without waiting. Watch the AI draw your image in real time with the live preview feature.
+  </Card>
+  <Card title="16 samplers" icon="sliders">
+    Choose from PLMS, DDIM, Euler Ancestral, DPM++ 2m, UniPC, and 12 more. Each sampler produces different results in quality and speed.
+  </Card>
+  <Card title="Image modifiers library" icon="wand-magic-sparkles">
+    Browse and apply modifier tags like "Realistic", "Pencil Sketch", and "ArtStation" to explore styles quickly without rewriting prompts.
+  </Card>
+  <Card title="Text, image, and inpainting" icon="image">
+    Generate from a text prompt, transform an existing image, or selectively edit regions with the built-in inpainting editor.
+  </Card>
+  <Card title="ControlNet" icon="pen-ruler">
+    Guide generation precisely using poses, edge maps, depth, and 42 additional ControlNet filters available in the v3.5 engine.
+  </Card>
+  <Card title="Custom models and add-ons" icon="puzzle-piece">
+    Drop `.ckpt` or `.safetensors` model files into the `models/stable-diffusion` folder. LoRAs, VAEs, embeddings, and ControlNets are all supported.
+  </Card>
+  <Card title="Multi-GPU and CPU support" icon="microchip">
+    Automatically spreads work across multiple GPUs. If you have no compatible GPU, generation still works on CPU.
+  </Card>
+</CardGroup>
+
+## Supported platforms
+
+Easy Diffusion runs on Windows, Mac (including Apple Silicon), and Linux. The installer detects your hardware and configures the appropriate GPU backend.
+
+| Platform | GPU support |
+|----------|-------------|
+| Windows  | NVIDIA (CUDA 3.7+), AMD, or CPU |
+| Linux    | NVIDIA (CUDA 3.7+), AMD (ROCm 5.2+), or CPU |
+| Mac      | Apple M1/M2/M3/M4, AMD (Intel Mac), or CPU |
+
+## Hardware requirements
+
+- **System RAM:** 8 GB minimum
+- **Disk space:** 25 GB free
+- **GPU VRAM:** 2 GB minimum (for GPU acceleration)
+
+A dedicated GPU is recommended for reasonable generation speeds. On an NVIDIA RTX 3060 12 GB, Easy Diffusion generates a 512×512 image with the `euler_a` sampler in approximately 5 seconds.
+
+## Backend engines
+
+Easy Diffusion ships with three backend engines you can switch between in the **Settings** tab:
+
+| Engine | Version | Highlights |
+|--------|---------|-----------|
+| Diffusers | v3.0 (default) | SD 1.x, SD 2.x, SDXL, LoRA, ControlNet |
+| Forge WebUI | v3.5 | Flux, Chroma, SD3, LyCORIS, 42 ControlNet filters |
+| sdkit3 | v4 (preview) | Z-Image, Flux 1 & 2, quantized models |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Install Easy Diffusion" icon="download" href="/installation">
+    Step-by-step installation instructions for Windows, Mac, and Linux.
+  </Card>
+  <Card title="Generate your first image" icon="rocket" href="/quickstart">
+    Open the UI, write a prompt, and generate your first image.
+  </Card>
+</CardGroup>

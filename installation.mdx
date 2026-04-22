@@ -1,0 +1,142 @@
+---
+title: "Install Easy Diffusion on Windows, macOS, or Linux"
+description: "Download and install Easy Diffusion in one step — the installer handles Python, dependencies, and model setup automatically on any supported OS."
+---
+
+Easy Diffusion is distributed as a self-contained installer for each operating system. You do not need to install Python, CUDA drivers, or any other software beforehand — the installer downloads and configures everything automatically the first time it runs.
+
+## Hardware requirements
+
+Before installing, confirm your system meets the minimum requirements:
+
+- **System RAM:** 8 GB minimum
+- **Disk space:** 25 GB free (for the application and at least one model)
+- **GPU VRAM:** 2 GB minimum (for GPU-accelerated generation)
+
+GPU support by platform:
+
+| Platform | Supported GPUs |
+|----------|----------------|
+| Windows  | NVIDIA (CUDA compute 3.7+), AMD, or CPU-only |
+| Linux    | NVIDIA (CUDA compute 3.7+), AMD (ROCm 5.2+), or CPU-only |
+| Mac      | Apple M1/M2/M3/M4, AMD (Intel Mac), or CPU-only |
+
+<Note>
+  CPU-only generation works but is significantly slower than GPU-accelerated generation. A compatible GPU is strongly recommended.
+</Note>
+
+## Installation
+
+<Tabs>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Download the installer">
+        Go to the [Easy Diffusion releases page](https://github.com/easydiffusion/easydiffusion/releases/latest) and download `Easy-Diffusion-Windows.exe`.
+      </Step>
+      <Step title="Choose an installation path">
+        Run the downloaded `.exe` file and choose where to install Easy Diffusion.
+
+        <Tip>
+          On Windows 10, install at the top level of a drive — for example, `C:\EasyDiffusion` or `D:\EasyDiffusion`. This avoids file path length limit errors that can occur with deeply nested directories.
+        </Tip>
+      </Step>
+      <Step title="Handle Windows SmartScreen (if prompted)">
+        Windows may show a SmartScreen warning because the installer is not code-signed. This is expected.
+
+        Click **More info** and then **Run anyway** to proceed.
+
+        <Warning>
+          Only do this if you downloaded the installer directly from the official [GitHub releases page](https://github.com/easydiffusion/easydiffusion/releases/latest). Do not bypass SmartScreen for files from other sources.
+        </Warning>
+      </Step>
+      <Step title="Complete installation">
+        The installer sets up Easy Diffusion and its dependencies. This may take several minutes on the first run as it downloads the required packages.
+      </Step>
+      <Step title="Launch Easy Diffusion">
+        Once installation finishes, Easy Diffusion starts automatically and opens in your browser at `http://localhost:9000`.
+
+        In the future, launch Easy Diffusion from the **Start Menu** or from a desktop shortcut if you created one.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Mac">
+    <Steps>
+      <Step title="Download the archive">
+        Go to the [Easy Diffusion releases page](https://github.com/easydiffusion/easydiffusion/releases/latest) and download `Easy-Diffusion-Mac.zip`.
+      </Step>
+      <Step title="Extract the archive">
+        Unzip `Easy-Diffusion-Mac.zip`. A folder named `easy-diffusion` will appear — move it to wherever you want to keep the application (for example, your home directory).
+      </Step>
+      <Step title="Open a terminal and navigate to the folder">
+        Open the **Terminal** app, then navigate to the extracted folder:
+
+        ```bash
+        cd ~/easy-diffusion
+        ```
+      </Step>
+      <Step title="Run the start script">
+        ```bash
+        ./start.sh
+        ```
+
+        The script installs all dependencies on the first run. This may take several minutes. When complete, Easy Diffusion opens in your browser at `http://localhost:9000`.
+      </Step>
+      <Step title="Start Easy Diffusion in the future">
+        Run the same command from the `easy-diffusion` directory:
+
+        ```bash
+        ./start.sh
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Linux">
+    <Steps>
+      <Step title="Download the archive">
+        Go to the [Easy Diffusion releases page](https://github.com/easydiffusion/easydiffusion/releases/latest) and download `Easy-Diffusion-Linux.zip`.
+      </Step>
+      <Step title="Extract the archive">
+        ```bash
+        unzip Easy-Diffusion-Linux.zip
+        cd easy-diffusion
+        ```
+      </Step>
+      <Step title="Run the start script">
+        ```bash
+        ./start.sh
+        ```
+
+        Alternatively:
+
+        ```bash
+        bash start.sh
+        ```
+
+        The script installs all dependencies on the first run. When complete, Easy Diffusion opens in your browser at `http://localhost:9000`.
+      </Step>
+      <Step title="Start Easy Diffusion in the future">
+        Run the same command from the `easy-diffusion` directory:
+
+        ```bash
+        ./start.sh
+        ```
+      </Step>
+    </Steps>
+
+    <Note>
+      AMD GPU support on Linux requires ROCm 5.2 or newer. NVIDIA GPU support requires a CUDA compute capability of 3.7 or higher.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Uninstalling
+
+To remove Easy Diffusion, delete the `EasyDiffusion` (or `easy-diffusion`) folder. This removes the application and all downloaded packages. No system-level changes are made outside that folder.
+
+## Troubleshooting
+
+If you run into problems during or after installation:
+
+1. Check the [Troubleshooting guide](https://github.com/easydiffusion/easydiffusion/wiki/Troubleshooting) on the wiki.
+2. Ask for help in the [Discord community](https://discord.com/invite/u9yhsFmEkB).
+3. [File an issue](https://github.com/easydiffusion/easydiffusion/issues) on GitHub.

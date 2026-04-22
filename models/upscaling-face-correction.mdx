@@ -1,0 +1,115 @@
+---
+title: "Upscale images and correct faces in Easy Diffusion"
+description: "Increase image resolution with RealESRGAN, SwinIR, or the latent upscaler, and restore faces with GFPGAN or CodeFormer — all in one click."
+---
+
+Easy Diffusion includes built-in post-processing tools to improve your generated images after generation. Upscalers increase the image resolution beyond what the model natively produces, while face correction models specifically restore and enhance facial details that can become blurry or distorted at smaller resolutions. Both can be applied with a single click on any generated image, or enabled automatically as part of every generation.
+
+## Upscaling
+
+### Available upscaling models
+
+Easy Diffusion provides several upscaling options, each with different quality and speed characteristics:
+
+| Model | Type | Best for |
+|-------|------|----------|
+| RealESRGAN | AI upscaler | General-purpose photos and illustrations |
+| RealESRGAN (anime) | AI upscaler | Anime-style art and line art |
+| ESRGAN 4x | AI upscaler | Alternative to RealESRGAN, classic upscaler |
+| SwinIR | AI upscaler | High-fidelity upscaling with strong detail recovery |
+| ScuNET | AI upscaler | Denoising and upscaling, good for noisy images |
+| Latent upscaler | AI (latent space) | Adds new detail using your prompt |
+| Lanczos | Classical | Fast, smooth edges, no AI processing |
+| Nearest | Classical | Pixel-perfect, no interpolation, fastest |
+
+### Upscale amount
+
+Set `upscale_amount` to either `2` or `4` (default: `4`). A 512×512 image becomes 1024×1024 at 2× or 2048×2048 at 4×.
+
+### Using the upscaler
+
+<Tabs>
+  <Tab title="Per-generation">
+    In the Image Settings panel, enable **Upscale** and choose your upscaler from the `use_upscale` dropdown. Set the `upscale_amount` to `2` or `4`. Every image generated in this session will be upscaled automatically.
+  </Tab>
+  <Tab title="On a specific image">
+    Hover over any generated image and click the **Upscale** button. The upscaler runs on that image only, without re-generating from scratch. If you have auto-save enabled, the upscaled image is saved to disk automatically.
+  </Tab>
+</Tabs>
+
+### Latent upscaler
+
+The latent upscaler works differently from pixel-space upscalers: it re-runs diffusion in the latent space of the model, guided by your original prompt, to add plausible new detail rather than simply interpolating pixels.
+
+Configure it with:
+- `use_upscale: "latent_upscaler"` — selects the latent upscaler
+- `latent_upscaler_steps` — number of diffusion steps to run (default: `10`). More steps produce more detail but take longer.
+
+<Tip>
+  The latent upscaler uses your current prompt and seed, so it produces consistent results with your original generation. Increasing `latent_upscaler_steps` beyond 20 rarely improves quality significantly but does increase generation time.
+</Tip>
+
+## Face correction
+
+Faces generated at small resolutions often lose definition in the eyes, mouth, and skin texture. Face correction models are specialized networks that detect and restore facial regions.
+
+### Available face correction models
+
+<CardGroup cols={2}>
+  <Card title="GFPGAN" icon="user">
+    A face restoration model from Tencent ARC. Fast and reliable for most portrait subjects. Multiple GFPGAN model versions can be placed in `models/gfpgan/` and selected from the dropdown.
+  </Card>
+  <Card title="CodeFormer" icon="user">
+    Generally produces higher quality results than GFPGAN for many images, especially with more natural-looking skin and eyes. Includes a fidelity slider to balance restoration strength against preservation of the original face.
+  </Card>
+</CardGroup>
+
+### Using face correction
+
+<Tabs>
+  <Tab title="Per-generation">
+    In the Image Settings panel, enable **Fix Faces** and select either `GFPGANv1.4` or `CodeFormer` as `use_face_correction`. Face correction runs on every generated image automatically.
+  </Tab>
+  <Tab title="On a specific image">
+    Hover over any generated image and click the **Fix Faces** button. Face correction is applied to that image without re-generating. The result is auto-saved to disk if auto-save is enabled.
+  </Tab>
+</Tabs>
+
+### CodeFormer settings
+
+CodeFormer exposes two additional parameters:
+
+**`codeformer_fidelity`** (default: `0.5`, range: `0.0`–`1.0`)
+
+Controls the balance between restoration quality and identity preservation:
+- `0.0` — maximum restoration quality, may alter facial identity
+- `0.5` — balanced default
+- `1.0` — maximum fidelity to the original face, less aggressive restoration
+
+**`codeformer_upscale_faces`** (default: `false`)
+
+When enabled, CodeFormer also upscales the detected face regions before restoring them, which can produce sharper results for very small faces in the image. Requires RealESRGAN to be available.
+
+### Custom GFPGAN models
+
+Easy Diffusion supports multiple GFPGAN model versions. To add a custom GFPGAN model:
+
+<Steps>
+  <Step title="Download the model">
+    Download a GFPGAN `.pth` model file from a trusted source.
+  </Step>
+  <Step title="Place in the GFPGAN folder">
+    Copy it to `models/gfpgan/`. Easy Diffusion also checks `models/GFPGAN/` for compatibility.
+  </Step>
+  <Step title="Refresh and select">
+    Refresh the models list in the UI. Your custom model appears in the **Fix Faces** model selector.
+  </Step>
+</Steps>
+
+## Combining upscaling and face correction
+
+You can enable both upscaling and face correction at the same time. Easy Diffusion applies them in sequence: the image is generated, face correction runs first, then the upscaler enlarges the result.
+
+<Note>
+  When using CodeFormer with upscaling, RealESRGAN is loaded automatically alongside CodeFormer to handle face region upscaling if `codeformer_upscale_faces` is enabled.
+</Note>

@@ -1,0 +1,131 @@
+---
+title: "Share Easy Diffusion on your local network or internet"
+description: "Enable local network access, change the listening port, start a Cloudflare tunnel, and review security considerations for shared deployments."
+---
+
+By default, Easy Diffusion only accepts connections from the machine it is running on (`localhost`). You can open it to other devices on your local network, or expose it to the internet through a Cloudflare tunnel — without opening firewall ports or configuring a domain name.
+
+## Default behavior
+
+When Easy Diffusion starts, it listens on:
+
+- **Host:** `127.0.0.1` (localhost only — not reachable from other devices)
+- **Port:** `9000`
+- **URL:** `http://localhost:9000`
+
+No one else on your network can reach the UI until you explicitly enable network access.
+
+## Enabling local network access
+
+<Tabs>
+  <Tab title="Settings tab">
+    <Steps>
+      <Step title="Open Settings">
+        Click the gear icon to open the **Settings** tab.
+      </Step>
+      <Step title="Enable network access">
+        Toggle **Allow network access** to on.
+      </Step>
+      <Step title="Restart Easy Diffusion">
+        Restart the application for the change to take effect. The UI will display the IP addresses other devices can use to connect.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="config.yaml">
+    Set `listen_to_network` to `true` and restart:
+
+    ```yaml
+    net:
+      listen_port: 9000
+      listen_to_network: true
+    ```
+  </Tab>
+</Tabs>
+
+Once enabled, other devices on the same network can reach the UI at `http://<your-machine-ip>:9000`. Easy Diffusion displays all available IP addresses in the system info response, and some are shown in the UI on startup.
+
+## Changing the port
+
+The default port is `9000`. Change it if that port is already in use on your system.
+
+<Tabs>
+  <Tab title="Settings tab">
+    Open **Settings**, find **Listen port**, and enter a new port number. Restart Easy Diffusion.
+  </Tab>
+  <Tab title="config.yaml">
+    ```yaml
+    net:
+      listen_port: 8080   # Replace with any available port
+      listen_to_network: false
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+If you change the port, update any bookmarks or scripts that reference `http://localhost:9000`.
+</Note>
+
+## Sharing over the internet with a Cloudflare tunnel
+
+A Cloudflare tunnel gives you a public URL for your Easy Diffusion instance without exposing your IP address or opening firewall ports. The tunnel is started and stopped from the UI.
+
+<Steps>
+  <Step title="Start the tunnel">
+    In the **Settings** tab, click **Start Cloudflare Tunnel**. Easy Diffusion will connect to Cloudflare and display a public URL (for example, `https://random-name.trycloudflare.com`). Share that URL with anyone who needs access.
+  </Step>
+  <Step title="Use the tunnel URL">
+    Open the URL on any device, anywhere. The request is routed through Cloudflare to your local Easy Diffusion instance.
+  </Step>
+  <Step title="Stop the tunnel">
+    Click **Stop Cloudflare Tunnel** in the **Settings** tab when you no longer need remote access. The public URL immediately stops working.
+  </Step>
+</Steps>
+
+The tunnel is managed via the server endpoints `POST /tunnel/cloudflare/start` and `POST /tunnel/cloudflare/stop`. The active tunnel address is also returned in the `/ping` response under the `cloudflare` key.
+
+<Warning>
+Anyone with the Cloudflare tunnel URL can use your Easy Diffusion instance and consume your GPU. Share the URL only with people you trust, and stop the tunnel when you are done.
+</Warning>
+
+## Security considerations
+
+Enabling network access or a Cloudflare tunnel means other people can submit render tasks, change settings, and view your generated images. Consider the following before opening access:
+
+<CardGroup cols={2}>
+  <Card title="NSFW filter" icon="shield">
+    Set `block_nsfw: true` in `config.yaml` to enforce server-side content filtering for all connected clients. This setting cannot be changed through the HTTP API once it is set.
+  </Card>
+  <Card title="Force save path" icon="folder-lock">
+    Set `force_save_path` in `config.yaml` to require all images to be saved to a specific directory on the server. Clients cannot disable or override auto-save.
+  </Card>
+  <Card title="Force save metadata" icon="file-lines">
+    Set `force_save_metadata` in `config.yaml` to require prompt, seed, and settings to be saved alongside every image. Useful for audit trails in shared deployments.
+  </Card>
+  <Card title="Network firewall" icon="lock">
+    If you enable `listen_to_network`, consider restricting access at the OS or router level to trusted IP ranges. Easy Diffusion has no built-in authentication.
+  </Card>
+</CardGroup>
+
+## Example config for a shared deployment
+
+```yaml
+net:
+  listen_port: 9000
+  listen_to_network: true
+
+render_devices: auto
+
+ui:
+  open_browser_on_start: true
+
+update_branch: main
+
+# Enforce content policy and output path for all clients
+block_nsfw: true
+force_save_path: /data/easy-diffusion-images/
+force_save_metadata: true
+```
+
+<Note>
+`block_nsfw`, `force_save_path`, and `force_save_metadata` must be set directly in `config.yaml`. They cannot be changed through the Settings tab or the HTTP API.
+</Note>

@@ -1,0 +1,88 @@
+---
+title: "Edit and fix images with inpainting in Easy Diffusion"
+description: "Paint a mask over any part of an image and let Easy Diffusion regenerate just that region, leaving the rest of the picture untouched."
+---
+
+Inpainting lets you select a specific region of an image and instruct the AI to replace only that area. Everything outside the painted mask stays intact. This makes inpainting the right tool for fixing faces, removing unwanted objects, replacing backgrounds, extending the canvas, or making targeted edits without re-generating the entire image.
+
+## Setting up an inpainting task
+
+<Steps>
+  <Step title="Load your image">
+    Add the image you want to edit to the **Initial Image** section. Use the **Browse** button, drag and drop, or paste with **Ctrl+V**.
+  </Step>
+  <Step title="Open the inpainting editor">
+    Click the **Inpaint** button below the initial image. This opens the built-in drawing editor directly in the UI.
+  </Step>
+  <Step title="Paint the mask">
+    Use the brush tool to paint over the area you want to regenerate. The mask is displayed as a colored overlay. Use the eraser to correct mistakes. Keyboard shortcuts are available for brush size and tool switching.
+  </Step>
+  <Step title="Write your prompt">
+    Enter a prompt that describes what should appear in the masked region. Be specific about the content you want to fill the area.
+  </Step>
+  <Step title="Generate">
+    Click **Make Image**. Easy Diffusion applies the mask, regenerates the selected region using your prompt, and blends the result back into the original image.
+  </Step>
+</Steps>
+
+## Mask and border settings
+
+### Strict Mask Border
+
+Enable **Strict Mask Border** (the `strict_mask_border` parameter) to prevent the model from modifying any pixels outside the painted mask. By default, there is slight blending at the mask boundary to produce a natural-looking transition. Strict mode stops this blending entirely, giving you precise control — but the edge of the mask may be visible as a slight seam that you will need to touch up.
+
+Use strict mode when:
+- You need pixel-accurate edits (e.g. swapping a specific object).
+- You are working near a sharp boundary and don't want any bleed-over.
+
+Disable it when:
+- You want the regenerated area to blend naturally with the surrounding image.
+- The masked region covers a smooth or gradual background.
+
+### Preserve color profile
+
+Enable **Preserve color profile** to maintain the histogram of the original image. This prevents the inpainted region from shifting the overall color temperature of the picture — a common artifact when editing bright or strongly lit areas.
+
+## Inpainting models
+
+Easy Diffusion supports dedicated inpainting models alongside standard Stable Diffusion models. Inpainting models are fine-tuned specifically for masked region generation and typically produce cleaner edits with less bleed-over.
+
+Place inpainting model files (`.ckpt` or `.safetensors`) in the `models/stable-diffusion` folder. Easy Diffusion automatically detects SD 1.x and SD 2.x inpainting models with no yaml configuration required.
+
+<Tip>
+Dedicated inpainting models like `sd-v1-5-inpainting.ckpt` generally outperform standard models for masked edits, especially when the masked region is small relative to the overall image.
+</Tip>
+
+## Tips for good inpainting results
+
+<AccordionGroup>
+  <Accordion title="Keep the mask tight">
+    Paint only over the area you actually want to change. A loose mask that covers surrounding pixels gives the model permission to alter content you wanted to preserve. Use a smaller brush and zoom in for precision work.
+  </Accordion>
+  <Accordion title="Use a descriptive prompt">
+    The prompt should describe what you want in the masked region, not the whole image. If you are replacing a background, describe the new background. If you are fixing a face, describe the face characteristics you want.
+  </Accordion>
+  <Accordion title="Match the prompt strength to the edit">
+    Lower prompt strength (around `0.6–0.75`) preserves more of the original texture and lighting in the masked area, producing edits that blend better. Higher strength gives the model more freedom to generate new content.
+  </Accordion>
+  <Accordion title="Generate multiple variations">
+    Set **Number of Images** to `4` or more and review the batch. Inpainting results vary significantly between seeds. Picking the best result from a batch is faster than repeatedly tweaking settings.
+  </Accordion>
+  <Accordion title="Use the negative prompt">
+    Add artifacts, distortions, or unwanted content types to the **Negative Prompt** field. For face repair, common negatives include `blurry, deformed, extra limbs, low quality`.
+  </Accordion>
+</AccordionGroup>
+
+## Using ControlNet with inpainting
+
+In v3.5 (Forge backend), dedicated inpainting ControlNet filters are available:
+
+- `inpaint_only` — standard inpainting guidance.
+- `inpaint_only+lama` — uses LaMa for cleaner background completion.
+- `inpaint_global_harmonious` — harmonizes the inpainted region with the global image style.
+
+Select a ControlNet filter in the **ControlNet Image** section of Image Settings to use these modes alongside your mask.
+
+<Warning>
+The inpainting mask is scaled to match the output image size. If your output dimensions differ from the input image dimensions, the mask will be resized automatically. Check that the output size in Image Settings matches your intended result dimensions to avoid unexpected cropping or scaling of the mask.
+</Warning>

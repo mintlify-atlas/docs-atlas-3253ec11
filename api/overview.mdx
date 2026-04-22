@@ -1,0 +1,101 @@
+---
+title: "Easy Diffusion local HTTP API — reference overview"
+description: "Overview of the Easy Diffusion local HTTP API on port 9000: base URL, no-auth policy, async task workflow, full endpoint list, and error codes."
+---
+
+Easy Diffusion exposes a local HTTP API built with FastAPI, listening on port 9000 by default (configurable via `listen_port`). The API is intended for local use and requires no authentication. Every response includes `Cache-Control: no-cache` headers to prevent stale data from being served by browsers or intermediary caches.
+
+## Base URL
+
+```
+http://localhost:9000
+```
+
+<Note>
+  The port can be changed in the application settings. If you have changed
+  `listen_port`, substitute that value wherever `9000` appears in this
+  reference.
+</Note>
+
+## Authentication
+
+No authentication is required. The API is designed for local access only. If you need remote access, Easy Diffusion supports Cloudflare tunnels via the `/tunnel/cloudflare/start` endpoint.
+
+## Task-based async workflow
+
+Image generation and filtering follow an asynchronous task queue model:
+
+<Steps>
+  <Step title="Submit a task">
+    Send a `POST` request to `/render` or `/filter`. The server immediately returns a JSON response containing a `task` ID and a `stream` URL.
+  </Step>
+  <Step title="Stream progress">
+    Open a `GET` request to `/image/stream/{task_id}` to receive a streaming JSON response that reports progress and, when complete, the generated image data.
+  </Step>
+  <Step title="Fetch individual images">
+    During or after generation, retrieve individual output frames as JPEG via `GET /image/tmp/{task_id}/{img_id}`.
+  </Step>
+</Steps>
+
+### Enqueue response
+
+Every call to `/render` and `/filter` returns this envelope before the task begins:
+
+```json
+{
+  "status": "Online",
+  "queue": 0,
+  "stream": "/image/stream/4472489424",
+  "task": 4472489424
+}
+```
+
+<ResponseField name="status" type="string">
+  Current server state. One of `"Online"`, `"LoadingModel"`, `"Rendering"`, or `"Unavailable"`.
+</ResponseField>
+
+<ResponseField name="queue" type="number">
+  Number of tasks currently waiting in the queue ahead of this one.
+</ResponseField>
+
+<ResponseField name="stream" type="string">
+  Relative URL to poll for live progress updates and the final result.
+</ResponseField>
+
+<ResponseField name="task" type="number">
+  Numeric task ID. Use this value in `/image/stream/{task_id}`, `/image/stop`, and `/image/tmp/{task_id}/{img_id}`.
+</ResponseField>
+
+## All endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/render` | Submit an image generation task |
+| `POST` | `/filter` | Apply upscaling or face-correction filters to an existing image |
+| `POST` | `/model/merge` | Merge two Stable Diffusion checkpoints into a new model |
+| `GET` | `/image/stream/{task_id}` | Stream JSON progress updates for a running task |
+| `GET` | `/image/stop` | Stop a running task by task ID |
+| `GET` | `/image/tmp/{task_id}/{img_id}` | Retrieve an intermediate or final output image as JPEG |
+| `GET` | `/get/app_config` | Read the current application configuration |
+| `GET` | `/get/system_info` | Read device, host, and backend information |
+| `GET` | `/get/models` | List all models available on disk |
+| `GET` | `/get/modifiers` | List available prompt modifier categories and values |
+| `GET` | `/get/ui_plugins` | List installed UI plugins |
+| `POST` | `/app_config` | Update application configuration |
+| `GET` | `/ping` | Health check; optionally returns session task status |
+| `POST` | `/tunnel/cloudflare/start` | Start a Cloudflare tunnel for remote access |
+| `POST` | `/tunnel/cloudflare/stop` | Stop a running Cloudflare tunnel |
+| `POST` | `/package/{package_name}` | Install or uninstall an optional package |
+| `GET` | `/sha256/{obj_path}` | Compute the SHA-256 digest of a model file |
+
+## Error codes
+
+| Status | Meaning |
+|--------|---------|
+| `404` | Resource or key not found (e.g. unknown task ID or unknown config key) |
+| `409` | Conflict — no task is running, or the task is already stopped |
+| `410` | Gone — task has expired from the cache |
+| `425` | Too Early — task exists but has not produced data yet |
+| `500` | Internal Server Error — render thread error or unhandled exception |
+| `503` | Service Unavailable — task queue is full |
+| `418` | I'm a Teapot — easter egg returned when `GET /get` is called without a key |

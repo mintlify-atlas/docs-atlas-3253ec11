@@ -1,0 +1,199 @@
+---
+title: "Troubleshoot common Easy Diffusion problems and errors"
+description: "Solutions to the most frequent Easy Diffusion errors, from installation blocks and port conflicts to VRAM errors and missing models."
+---
+
+If you run into a problem that isn't covered here, the fastest way to get help is to join the [Easy Diffusion Discord community](https://discord.com/invite/u9yhsFmEkB) and describe your issue. You can also [search existing GitHub issues](https://github.com/easydiffusion/easydiffusion/issues) or file a new one if you believe you've found a bug.
+
+## Installation and startup
+
+<AccordionGroup>
+  <Accordion title="Windows SmartScreen blocked the installer">
+    Windows SmartScreen may flag the installer because it is not signed with an expensive code-signing certificate. The file is safe to run.
+
+    <Steps>
+      <Step title="Click 'More info'">
+        In the SmartScreen dialog, click the **More info** link below the warning message.
+      </Step>
+      <Step title="Click 'Run anyway'">
+        A **Run anyway** button will appear at the bottom of the dialog. Click it to proceed with the installation.
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="File path too long on Windows 10">
+    Windows 10 enforces a maximum path length of 260 characters. Because Easy Diffusion installs many nested packages, long installation paths will cause file operations to fail silently.
+
+    <Warning>
+      This is a known Windows 10 limitation. Windows 11 lifts this restriction by default.
+    </Warning>
+
+    Install Easy Diffusion at the top level of a drive to keep paths short:
+
+    ```text
+    C:\EasyDiffusion
+    D:\EasyDiffusion
+    ```
+
+    Avoid paths under `C:\Users\Your Long Username\Downloads\…` or similar deeply nested locations.
+  </Accordion>
+
+  <Accordion title="Port 9000 is already in use">
+    Easy Diffusion listens on port `9000` by default. If another application is using that port, Easy Diffusion will fail to start.
+
+    Open `config.yaml` in the Easy Diffusion root folder with any text editor and change the `listen_port` value:
+
+    ```yaml config.yaml
+    net:
+      listen_port: 9001   # change to any free port
+      listen_to_network: false
+    ```
+
+    Restart Easy Diffusion after saving the file. Navigate your browser to the new port, e.g. `http://localhost:9001`.
+  </Accordion>
+
+  <Accordion title="Browser doesn't open automatically">
+    Easy Diffusion opens a browser tab automatically on startup when `open_browser_on_start` is `true` (the default). If the tab does not appear, the server is still running — just open it manually.
+
+    Navigate to:
+
+    ```text
+    http://localhost:9000
+    ```
+
+    If you changed `listen_port` in `config.yaml`, use that port number instead.
+
+    To permanently disable the automatic browser launch, set the following in `config.yaml`:
+
+    ```yaml config.yaml
+    ui:
+      open_browser_on_start: false
+    ```
+  </Accordion>
+
+  <Accordion title="Installing packages fails">
+    If the installer fails while downloading or installing Python packages:
+
+    1. Check your internet connection and try again.
+    2. Re-run the installer — it will resume from where it left off.
+    3. Open the **Developer Console** (available at the bottom of the Settings tab in the UI) to run `pip install` commands manually and see detailed error output.
+
+    If the problem persists, copy the full error output from the terminal window and ask for help on [Discord](https://discord.com/invite/u9yhsFmEkB).
+  </Accordion>
+</AccordionGroup>
+
+## Image generation errors
+
+<AccordionGroup>
+  <Accordion title="Black or corrupted images">
+    Some GPUs and SD 2.x models require full `float32` precision for the attention layers. When half-precision (`float16`) is used on an incompatible GPU, the output is a black or visually corrupted image.
+
+    Open `config.yaml` and uncomment (or add) the `backend_config` block:
+
+    ```yaml config.yaml
+    backend_config:
+      # Force full precision (float32). Fixes corrupted/black outputs on some GPUs/backends.
+      FORCE_FULL_PRECISION: "1"
+    ```
+
+    Restart Easy Diffusion after saving. Generation will be slightly slower but images will render correctly.
+
+    <Note>
+      Easy Diffusion already auto-detects black images during model loading and attempts to set full precision automatically. If auto-detection does not trigger in your case, the manual flag above will force it.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Out of memory / VRAM errors">
+    VRAM errors occur when the image size or model requires more GPU memory than is available.
+
+    **Reduce VRAM usage:**
+
+    - In the UI **Settings** tab, set **GPU Memory Usage** to **Low**. This corresponds to `vram_usage_level: "low"` in `config.yaml`.
+    - Enable **VAE tiling** in the Image Settings panel (added in v3.0.7). This allows generating larger images by processing the VAE in tiles.
+    - Reduce the image dimensions (e.g. use 512×512 instead of 768×768).
+
+    **Reference: GPU RAM vs. resolution**
+
+    | GPU RAM | Comfortable resolution (SD 1.5, low mode) |
+    |---------|------------------------------------------|
+    | 2 GB    | Up to 512×512                            |
+    | 3 GB    | Up to 768×768                            |
+    | 6–8 GB  | Up to 1024×1024 (SDXL)                  |
+    | 8 GB+   | SDXL, large images, fast mode            |
+
+    <Tip>
+      If you still get out-of-memory errors after enabling low VRAM mode, set `FORCE_FULL_PRECISION: "1"` in `backend_config`. Full precision uses slightly more VRAM but can eliminate certain memory spikes caused by precision conversion.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Render thread has died / 500 error">
+    When the render thread crashes, the API returns a `500` error and the UI shows a generation failure. This error surfaces from the server as:
+
+    ```
+    ChildProcessError: Rendering thread has died.
+    ```
+
+    **Recovery steps:**
+
+    1. Restart Easy Diffusion completely (close the terminal and re-run `start.bat` or `start.sh`).
+    2. Check the terminal output for the underlying error that killed the render thread — it will appear before the `Rendering thread has died` message.
+    3. Common root causes include an incompatible GPU, a corrupted model file, or an out-of-memory condition. See the relevant sections on this page for each.
+    4. If the error persists after restarting, re-run the installer to repair any damaged files.
+    5. If none of the above helps, copy the full terminal error log and ask on [Discord](https://discord.com/invite/u9yhsFmEkB) or [file a GitHub issue](https://github.com/easydiffusion/easydiffusion/issues).
+  </Accordion>
+
+  <Accordion title="Task queue overloaded">
+    If you submit more tasks than the server can queue, Easy Diffusion refuses the request with:
+
+    ```
+    Session <id> already has N pending tasks, with M workers.
+    ```
+
+    This is a protection mechanism — the server allows at most `2× the number of active render threads` pending tasks per session (`MAX_OVERLOAD_ALLOWED_RATIO = 2`).
+
+    Wait for some of your pending tasks to finish before submitting new ones. You can monitor the queue in the Task Queue panel at the top of the UI.
+  </Accordion>
+</AccordionGroup>
+
+## Models and configuration
+
+<AccordionGroup>
+  <Accordion title="Model not loading">
+    Easy Diffusion supports `.ckpt` and `.safetensors` model formats. If a model fails to load:
+
+    - Confirm the file extension is `.ckpt` or `.safetensors`. Other formats (e.g. `.bin`, `.pt`) are not supported as Stable Diffusion checkpoints.
+    - Verify the model is placed in the correct folder: `models/stable-diffusion/` inside the Easy Diffusion root directory. Sub-folders within `models/stable-diffusion/` are also supported.
+    - Check the terminal output for the specific load error. A corrupted download is a common cause — try re-downloading the model.
+    - Click **Refresh** in the models dropdown after adding or moving a file.
+  </Accordion>
+
+  <Accordion title="Can't find models in the dropdown">
+    If a model file is present on disk but does not appear in the UI:
+
+    1. Confirm the file is inside `models/stable-diffusion/` (not in the root Easy Diffusion folder or another subfolder at a different level).
+    2. Click the **Refresh** button next to the models dropdown in the UI.
+    3. If you use a custom models directory set via the Settings tab, make sure the file is in that custom path.
+
+    <Tip>
+      You can organize models into sub-folders inside `models/stable-diffusion/`. The UI will reflect the folder structure and the dropdown is searchable by name.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="config.yaml corruption or parse errors">
+    If `config.yaml` becomes corrupted (e.g. due to a crash during a write operation), Easy Diffusion will fall back to defaults and may log a parse warning. Symptoms include settings not being saved between sessions.
+
+    To reset to defaults, delete `config.yaml` from the Easy Diffusion root folder and restart. The file will be recreated from the built-in defaults on next startup.
+
+    <Warning>
+      Deleting `config.yaml` resets all settings, including your render device selection, port configuration, and any custom paths. Note down your settings before deleting the file.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Getting more help
+
+If none of the solutions above resolve your problem, follow the recovery steps from the Easy Diffusion installer:
+
+1. **Re-run the installer.** It will repair missing or corrupted files without removing your models.
+2. **Ask the community.** Copy all error messages from the terminal window and post them on [Discord](https://discord.com/invite/u9yhsFmEkB).
+3. **File a GitHub issue.** If the problem appears to be a bug, [open an issue](https://github.com/easydiffusion/easydiffusion/issues) with the full error log and your system details.

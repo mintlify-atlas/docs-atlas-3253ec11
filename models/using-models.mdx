@@ -1,0 +1,136 @@
+---
+title: "Using custom Stable Diffusion models in Easy Diffusion"
+description: "Learn how to add and use custom Stable Diffusion models in Easy Diffusion, including SD 1.x, SD 2.x, SDXL, Flux, Chroma, and quantized models."
+---
+
+Easy Diffusion supports a wide range of Stable Diffusion model formats and architectures, making it straightforward to use any model you download from the community. Drop a model file into the right folder, refresh the UI, and it appears in the models dropdown — no configuration required for most models.
+
+## Supported model types
+
+Easy Diffusion works with all major Stable Diffusion generations out of the box:
+
+<CardGroup cols={2}>
+  <Card title="SD 1.x" icon="image">
+    The original Stable Diffusion 1.4 and 1.5 models, including thousands of community fine-tunes. Best for 512×512 generation with low VRAM.
+  </Card>
+  <Card title="SD 2.x" icon="image">
+    Stable Diffusion 2.0 and 2.1 models. Automatically detected — no YAML config file required.
+  </Card>
+  <Card title="SDXL" icon="image">
+    Higher-resolution models from Stability AI. Automatically uses the correct config even without a YAML file present.
+  </Card>
+  <Card title="Flux" icon="bolt">
+    Full support for Flux 1 and Flux 2, including quantized `bnb` and `nf4` variants. Requires v3.5 or v4 engine.
+  </Card>
+  <Card title="Chroma" icon="sparkles">
+    Support for the Chroma model, including quantized `bnb` and `nf4` models. Requires v3.5 engine.
+  </Card>
+  <Card title="Quantized models" icon="microchip">
+    GGUF-format quantized models are supported for both Stable Diffusion and text encoder models.
+  </Card>
+</CardGroup>
+
+## Supported file formats
+
+| Format | Extension | Notes |
+|--------|-----------|-------|
+| Safetensors | `.safetensors`, `.sft` | Recommended — scanned automatically as safe |
+| Checkpoint | `.ckpt` | Legacy format — scanned with picklescan on load |
+| GGUF | `.gguf` | For quantized models |
+
+<Tip>
+  Use `.safetensors` whenever possible. The format prevents execution of arbitrary code embedded in model files, and Easy Diffusion skips the picklescan overhead since safetensors files are inherently safe.
+</Tip>
+
+## Adding models
+
+<Steps>
+  <Step title="Locate the models folder">
+    Open the Easy Diffusion installation folder and navigate to `models/stable-diffusion/`. This folder is created automatically on first launch.
+  </Step>
+  <Step title="Copy your model file">
+    Place your `.ckpt`, `.safetensors`, or `.gguf` file into `models/stable-diffusion/`. You can also organize models into sub-folders — Easy Diffusion searches recursively.
+
+    ```
+    models/
+    └── stable-diffusion/
+        ├── sd-v1-5.safetensors
+        ├── realistic/
+        │   └── realisticVisionV6.safetensors
+        └── anime/
+            └── anything-v5.safetensors
+    ```
+  </Step>
+  <Step title="Refresh the models list">
+    In the Easy Diffusion UI, click the **Refresh** button next to the model dropdown, or reload the page. Your new model will appear in the searchable dropdown.
+  </Step>
+  <Step title="Select and generate">
+    Type part of the model name in the dropdown to search, select it, and click **Make Image**. Easy Diffusion loads the model automatically.
+  </Step>
+</Steps>
+
+## Intelligent model detection
+
+Easy Diffusion uses a database of known models to automatically determine the correct settings for your model file. This means:
+
+- **SD 2.x models** load correctly without requiring a separate YAML config file.
+- **SDXL models** are detected and configured automatically, even without a YAML file in the folder.
+- **Custom YAML configs** are still supported: place a `.yaml` file with the same name as your model file next to it, and Easy Diffusion will use that config instead.
+
+```
+models/stable-diffusion/
+├── my-custom-model.ckpt
+└── my-custom-model.yaml   ← used automatically if present
+```
+
+## Custom VAE models
+
+A VAE (Variational Auto-Encoder) determines how the model decodes latent images into pixels. Many community models work best with a specific VAE.
+
+<Steps>
+  <Step title="Place the VAE file">
+    Copy your VAE file into `models/vae/`. Supported extensions: `.vae.pt`, `.ckpt`, `.safetensors`, `.sft`, `.gguf`.
+  </Step>
+  <Step title="Select it in the UI">
+    In the Image Settings panel, open the **VAE** dropdown and select your VAE. Easy Diffusion loads it without reloading the entire Stable Diffusion model.
+  </Step>
+</Steps>
+
+## Hypernetworks
+
+Hypernetworks are adapter layers that modify how a model generates images without replacing the model itself.
+
+Place hypernetwork files (`.pt`, `.safetensors`, `.sft`) in `models/hypernetwork/`. Select a hypernetwork using the `use_hypernetwork_model` setting in the Image Settings panel, and adjust its influence with the `hypernetwork_strength` slider.
+
+## Changing the models directory
+
+If you want to store models on a different drive or share a models folder with another application (such as Automatic1111 WebUI), you can point Easy Diffusion to a different location:
+
+<Steps>
+  <Step title="Open the Settings tab">
+    Click the **Settings** tab at the top of the UI.
+  </Step>
+  <Step title="Update the models directory">
+    Find the **Models directory** field and enter the absolute path to your preferred models folder. Easy Diffusion also recognizes alternate folder names used by WebUI (`Stable-diffusion`, `VAE`, `Lora`, etc.) for compatibility.
+  </Step>
+  <Step title="Restart Easy Diffusion">
+    Restart the application for the new path to take effect.
+  </Step>
+</Steps>
+
+## Security and model scanning
+
+Easy Diffusion protects you from malicious model files in two ways:
+
+<AccordionGroup>
+  <Accordion title="Automatic picklescan on .ckpt files">
+    When you load a `.ckpt` or `.pt` model, Easy Diffusion automatically runs [picklescan](https://github.com/mmaitre314/picklescan) to check for embedded malicious code. If a threat is found, the application halts and alerts you before anything executes.
+  </Accordion>
+  <Accordion title="Safetensors are inherently safe">
+    Files with `.safetensors` or `.sft` extensions cannot contain executable code by design. Easy Diffusion skips the picklescan step for these files entirely, and they load faster as a result.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Only download models from sources you trust. Even with picklescan enabled, it's good practice to prefer `.safetensors` format when a model is available in both formats.
+</Warning>

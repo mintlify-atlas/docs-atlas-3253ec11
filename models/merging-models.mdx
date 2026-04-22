@@ -1,0 +1,92 @@
+---
+title: "Merge two Stable Diffusion models in Easy Diffusion"
+description: "Blend two Stable Diffusion models together in Easy Diffusion to combine art styles, characters, or capabilities into a single custom model file."
+---
+
+Model merging blends the weights of two Stable Diffusion models into a single new model. The result inherits characteristics from both parents — the balance between them is controlled by a ratio you choose. Merging is useful for softening a model's style, combining the strengths of two fine-tunes, or experimenting with novel combinations without any additional training.
+
+## How merging works
+
+The merge operation performs a weighted linear interpolation between the weights of two models:
+
+```
+merged = (1 - ratio) × model0 + ratio × model1
+```
+
+- A `ratio` of `0.0` produces a model identical to `model0`.
+- A `ratio` of `1.0` produces a model identical to `model1`.
+- A `ratio` of `0.5` blends them equally.
+
+The output is saved as a new model file in `models/stable-diffusion/`, ready to use immediately.
+
+## Merge parameters
+
+These parameters come from the `MergeRequest` type in Easy Diffusion's API:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `model0` | string | — | First model (the base). At `ratio=0.0`, only this model is used. |
+| `model1` | string | — | Second model. At `ratio=1.0`, only this model is used. |
+| `ratio` | float | — | Blend ratio from `0.0` to `1.0`. Controls how much of `model1` appears in the output. |
+| `out_path` | string | `"mix"` | Output filename (without extension), saved into `models/stable-diffusion/`. |
+| `use_fp16` | boolean | `true` | Save the merged model in FP16 precision for a smaller file size. |
+
+## Merging models in the UI
+
+<Steps>
+  <Step title="Open the Models tab">
+    Click the **Models** tab at the top of the Easy Diffusion UI.
+  </Step>
+  <Step title="Select your models">
+    Choose **Model 0** and **Model 1** from the dropdowns. Both models must be present in your `models/stable-diffusion/` folder.
+  </Step>
+  <Step title="Set the merge ratio">
+    Use the **Ratio** slider to set a value between `0.0` and `1.0`. A value of `0.5` gives equal weight to both models. Adjust toward `0.0` to favor Model 0 or toward `1.0` to favor Model 1.
+  </Step>
+  <Step title="Name the output">
+    Enter a filename in the **Output name** field. This sets `out_path` and determines the filename of the merged model saved to `models/stable-diffusion/`.
+  </Step>
+  <Step title="Choose precision and merge">
+    Leave **Use FP16** enabled (recommended) to produce a smaller file. Click **Merge** to start. The merged model appears in the model dropdown once complete.
+  </Step>
+</Steps>
+
+## FP16 vs full precision
+
+<CardGroup cols={2}>
+  <Card title="FP16 (recommended)" icon="file-zipper">
+    Half-precision floating point. File size is roughly half that of a full-precision model. Minimal quality difference for most use cases. This is the default (`use_fp16: true`).
+  </Card>
+  <Card title="Full precision" icon="database">
+    32-bit floating point. Larger file, but preserves the full numerical range of both models. Useful if you plan to merge the result again or use it for further training.
+  </Card>
+</CardGroup>
+
+## Use cases
+
+<AccordionGroup>
+  <Accordion title="Blending art styles">
+    Merge a photorealistic model with an illustration-style model at `ratio=0.3` to soften the photorealism with a painterly touch, while keeping most of the photorealistic model's capability.
+  </Accordion>
+  <Accordion title="Combining character models">
+    If you have two character-focused fine-tunes, merging at `ratio=0.5` may produce a model that handles both characters better than either alone, depending on how their training data overlapped.
+  </Accordion>
+  <Accordion title="Dialing back an extreme fine-tune">
+    Fine-tuned models sometimes lose general capability in favor of a specific style. Merge them back with the base SD model at `ratio=0.2`–`0.4` (with your fine-tune as `model0` and the base as `model1`) to recover some versatility while keeping the fine-tune's character.
+  </Accordion>
+  <Accordion title="Iterative merging">
+    You can merge the output of a previous merge with a third model. Each merge step produces a standard model file, so the process is fully composable.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Model merging only works reliably between models of the same architecture (e.g., two SD 1.5 models, or two SDXL models). Merging models of different architectures will produce an unusable result.
+</Warning>
+
+## Output location
+
+The merged model is saved to the first directory in your `models/stable-diffusion/` path, using the `out_path` value as the filename. If you leave `out_path` as the default `"mix"`, the file is saved as `models/stable-diffusion/mix.safetensors` (or `.ckpt` depending on the input format).
+
+<Tip>
+  Use a descriptive `out_path` like `"realistic-v5-anime-v4-blend-50"` so you can identify merged models later without re-checking your settings.
+</Tip>

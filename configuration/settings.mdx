@@ -1,0 +1,144 @@
+---
+title: "Configure Easy Diffusion settings and app preferences"
+description: "Adjust backend engine, models directory, VRAM usage, update channel, and other application preferences from the Settings tab or config.yaml."
+---
+
+Easy Diffusion exposes most of its application preferences through the **Settings** tab in the browser UI. Changes you make there are written immediately to `config.yaml` in the Easy Diffusion root folder. You can also edit that file directly in a text editor for options that are not exposed in the UI — such as NSFW filtering and forced save paths.
+
+## Settings tab options
+
+Open the **Settings** tab (gear icon) to access the options described below.
+
+### Backend engine
+
+The **Backend** dropdown selects the rendering engine Easy Diffusion uses to generate images.
+
+| Value | Description |
+|-------|-------------|
+| `ed_diffusers` | Diffusers-based engine (default). Good for SD 1.x, SD 2.x, SDXL, LoRA, and ControlNet. |
+| `ed_classic` | Legacy sdkit engine. Use if you have compatibility issues with Diffusers. |
+| `webui` | Forge WebUI engine (v3.5+). Required for Flux, SD3, and LyCORIS models. |
+
+Switching backends requires a restart. The setting is stored as `backend` in `config.yaml`.
+
+### Models directory
+
+By default, Easy Diffusion looks for models in the `models/` folder inside its installation directory. You can point it to a different location — for example, a shared network drive or a folder where you already keep your model files.
+
+<Note>
+If `models_dir` is set to an empty string or removed from `config.yaml`, Easy Diffusion falls back to the default `models/` directory inside the installation folder.
+</Note>
+
+### VRAM usage level
+
+The **VRAM usage** setting controls how aggressively Easy Diffusion loads model weights into GPU memory. Choose a level that matches your hardware.
+
+| Level | VRAM required | Description |
+|-------|--------------|-------------|
+| `low` | Less than 2 GB | Generates 512×512 images with under 2 GB of GPU RAM. Slowest option. |
+| `balanced` | 2–6 GB | Default. Good balance of speed and memory use for most cards. |
+| `medium` | 6 GB+ | Keeps more of the model in VRAM for faster generation. |
+
+### Update channel
+
+The **Update branch** setting controls which channel the auto-updater tracks.
+
+- `main` — stable releases (default).
+- `beta` — experimental features and fixes that have not yet reached the stable channel.
+
+<Warning>
+The beta channel may include breaking changes or unstable features. Switch to `main` if you experience issues after an update.
+</Warning>
+
+### Browser on startup
+
+When **Open browser on start** is enabled (the default), Easy Diffusion opens a new browser tab pointing to `http://localhost:9000` each time the app starts. Disable this if you prefer to open the tab yourself.
+
+### UI themes
+
+Easy Diffusion ships with several UI themes. Open the **Settings** tab and pick a theme from the **Theme** dropdown. The selection is stored locally in your browser.
+
+## config.yaml reference
+
+`config.yaml` lives in the root Easy Diffusion folder (the folder that contains `start.bat` or `start.sh`). You can open it in any text editor. Changes to this file take effect after restarting Easy Diffusion.
+
+```yaml
+# config.yaml — Easy Diffusion configuration
+
+net:
+  listen_port: 9000          # Port the web UI listens on
+  listen_to_network: false   # Set to true to allow access from other devices
+
+render_devices: auto         # "auto" or a specific device, e.g. "cuda:0"
+
+ui:
+  open_browser_on_start: true
+
+update_branch: main          # "main" (stable) or "beta" (experimental)
+
+backend: ed_diffusers        # "ed_diffusers", "ed_classic", or "webui"
+models_dir:                  # Leave empty to use the default models/ folder
+vram_usage_level: balanced   # "low", "balanced", or "medium"
+```
+
+## Advanced config.yaml options
+
+Some settings are only configurable by editing `config.yaml` directly.
+
+<AccordionGroup>
+  <Accordion title="NSFW filter (block_nsfw)">
+    The `block_nsfw` flag enables the built-in NSFW content filter. It cannot be changed through the HTTP API and must be set directly in `config.yaml`.
+
+    ```yaml
+    block_nsfw: true
+    ```
+
+    When enabled, images detected as explicit are blurred before they are shown. This is enforced server-side, so it applies to all clients connecting to the instance.
+  </Accordion>
+
+  <Accordion title="Force auto-save path (force_save_path)">
+    Set `force_save_path` to require all generated images to be saved to a specific directory. When this option is set, clients cannot change or disable auto-save through the UI.
+
+    ```yaml
+    # Windows
+    force_save_path: C:\\Easy Diffusion Images\\
+
+    # Linux / Mac
+    force_save_path: /data/easy-diffusion-images/
+    ```
+  </Accordion>
+
+  <Accordion title="Force save metadata (force_save_metadata)">
+    Set `force_save_metadata` to require metadata (prompt, seed, settings) to be saved alongside every generated image. Like `force_save_path`, this overrides client preferences and is intended for shared or managed deployments.
+
+    ```yaml
+    force_save_metadata: true
+    ```
+  </Accordion>
+
+  <Accordion title="Backend config overrides (backend_config)">
+    The `backend_config` block lets you pass environment variables to the rendering backend at startup. These are exported before the backend process starts.
+
+    ```yaml
+    backend_config:
+      # Extra flags for cross-attention optimizations
+      COMMANDLINE_ARGS: "--opt-split-attention"
+      # Force float32 precision — helps with corrupted/black outputs on some GPUs
+      FORCE_FULL_PRECISION: "1"
+    ```
+
+    `FORCE_FULL_PRECISION` is useful for NVIDIA 16xx series GPUs that produce garbled images at the default half-precision (float16).
+  </Accordion>
+
+  <Accordion title="Custom VAE (model_vae)">
+    You can pin a specific VAE model by setting `model_vae` to its path relative to the `models/vae/` folder. The UI also lets you select a VAE per session from the model settings panel.
+
+    ```yaml
+    model_vae: vae-ft-mse-840000-ema-pruned.safetensors
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Developer console
+
+The developer console gives you direct access to the conda environment that Easy Diffusion runs in. From the **Settings** tab, click **Open Developer Console**. Use it to install packages, run scripts, or inspect logs — without affecting the main conda installation outside Easy Diffusion.

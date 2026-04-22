@@ -1,0 +1,100 @@
+---
+title: "Guide image generation with ControlNet in Easy Diffusion"
+description: "Use ControlNet in Easy Diffusion to control pose, depth, edges, and more — giving you precise structural guidance over AI-generated images."
+---
+
+ControlNet is a neural network architecture that adds spatial conditioning to Stable Diffusion. Instead of relying entirely on your text prompt to determine composition, you supply a control image that guides the structure of the output — the pose of a figure, the depth layout of a scene, the edge lines of a sketch, or the black-and-white pattern of a QR code. The AI fills in the visual details while respecting the structure you provide.
+
+## What ControlNet controls
+
+ControlNet accepts a reference image and a filter that extracts structural information from it. The extracted map — a depth map, a pose skeleton, an edge image — is then used to constrain the generation. You adjust how strongly the control signal applies using the `control_alpha` parameter.
+
+Easy Diffusion v3.5 ships with **42 ControlNet filters**, including standard preprocessing filters and QR ControlNets for embedding patterns into images.
+
+## Using ControlNet
+
+<Steps>
+  <Step title="Enable ControlNet">
+    In the Image Settings panel, find the **ControlNet** section. Click **Select control image** and upload or drag in your reference image.
+  </Step>
+  <Step title="Choose a filter">
+    Select a ControlNet filter from the dropdown. The filter preprocesses your control image into a structural map. If your image is already a preprocessed map (e.g., you extracted a depth map externally), choose the **None** or passthrough option.
+  </Step>
+  <Step title="Adjust control strength">
+    Use the **Control Alpha** slider to set `control_alpha` — a value from `0.0` (no control) to `1.0` (full control). You can also pass a list of values when using multiple ControlNets.
+  </Step>
+  <Step title="Generate">
+    Click **Make Image**. Easy Diffusion processes the control image through the selected filter and uses it to guide generation alongside your text prompt.
+  </Step>
+</Steps>
+
+<Note>
+  Control images are automatically resized to match the target image dimensions before processing, so you don't need to resize them manually.
+</Note>
+
+## Available ControlNet filters
+
+<AccordionGroup>
+  <Accordion title="Edge and line detection">
+    - **Canny** — detects sharp edges. Works well for architectural subjects, product shots, and anything with clean outlines.
+    - **Line Art** — extracts clean line art from illustrations or photos.
+    - **Soft Edge** — produces softer, less strict edge guidance. Allows more creative freedom while maintaining general structure.
+    - **Straight Lines** — focuses on horizontal and vertical lines, useful for interior and architectural scenes.
+    - **Scribble** — accepts rough hand-drawn sketches as input. Great for quick composition sketches.
+  </Accordion>
+  <Accordion title="Depth and 3D structure">
+    - **Depth** — generates a grayscale depth map from the control image, preserving the 3D spatial layout.
+    - **Normal Map** — uses surface normals to guide lighting and surface texture direction.
+  </Accordion>
+  <Accordion title="Pose and body">
+    - **OpenPose** — detects human body keypoints (shoulders, elbows, wrists, etc.) to replicate a specific pose. Ideal for character illustration.
+  </Accordion>
+  <Accordion title="Color and style">
+    - **Shuffle** — shuffles the colors and patterns of the control image to guide color palette and texture without rigid structure.
+    - **Segment** — uses semantic segmentation maps to define regions (sky, ground, person, etc.).
+  </Accordion>
+  <Accordion title="QR and pattern ControlNets">
+    QR ControlNets allow you to embed visible or subtle QR codes and patterns into generated images. These were added in v3.5 and can create scannable QR codes that look like artistic illustrations.
+  </Accordion>
+</AccordionGroup>
+
+## SDXL ControlNet support
+
+ControlNet works with SDXL models, including in **img2img** and **inpainting** workflows. When you load an SDXL base model, Easy Diffusion automatically uses SDXL-compatible ControlNet models.
+
+<Tip>
+  For SDXL img2img with ControlNet, keep `control_alpha` between `0.3` and `0.7`. High values can conflict with the img2img `prompt_strength` and produce artifacts.
+</Tip>
+
+## Custom ControlNet models
+
+To use a ControlNet model not bundled with Easy Diffusion:
+
+<Steps>
+  <Step title="Download the model">
+    Download a ControlNet model file (`.pth`, `.safetensors`, or `.sft`).
+  </Step>
+  <Step title="Place in the ControlNet folder">
+    Copy the file to `models/controlnet/`. Easy Diffusion also checks the `models/ControlNet/` folder for WebUI compatibility.
+  </Step>
+  <Step title="Refresh and select">
+    Refresh the models list in the UI. Your custom model will appear in the ControlNet model selector.
+  </Step>
+</Steps>
+
+## Tips for effective ControlNet usage
+
+<AccordionGroup>
+  <Accordion title="Matching the filter to your image type">
+    Use **Canny** or **Line Art** for photographs with clear subject edges. Use **Depth** when you want to preserve scene layout but allow the AI to reimagine surfaces and textures. Use **OpenPose** when body position matters more than clothing or facial appearance.
+  </Accordion>
+  <Accordion title="Balancing control_alpha with prompt_strength">
+    For img2img, `control_alpha` and `prompt_strength` interact. A high `prompt_strength` (closer to `1.0`) allows more deviation from the init image, while a high `control_alpha` pulls structure back from the control image. Experiment to find the balance that works for your use case.
+  </Accordion>
+  <Accordion title="Using multiple ControlNets">
+    `control_alpha` accepts a list of floats when combining multiple ControlNet models. For example, you can combine a pose ControlNet at `0.8` with a depth ControlNet at `0.4` to guide both body position and scene depth simultaneously.
+  </Accordion>
+  <Accordion title="Viewing the preprocessed map">
+    Easy Diffusion shows a preview of the ControlNet filter's output in the task entry, so you can verify what structural information is being passed to the model before committing to a full generation.
+  </Accordion>
+</AccordionGroup>

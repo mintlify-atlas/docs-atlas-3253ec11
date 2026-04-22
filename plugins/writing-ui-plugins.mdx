@@ -1,0 +1,149 @@
+---
+title: "Build a UI plugin for the Easy Diffusion interface"
+description: "Create your own JavaScript plugins to extend the Easy Diffusion interface with new controls, buttons, filters, and other browser-side features."
+---
+
+UI plugins are plain JavaScript files that run in the browser alongside the Easy Diffusion interface. Because they execute in the same page context as the main UI, a plugin can read and modify the DOM, listen for events, add buttons and controls, inject stylesheets, and call the Easy Diffusion JavaScript API. No build step or bundler is required — a plugin is a single `.plugin.js` file.
+
+## File naming and location
+
+Your plugin file must:
+
+- Have a name ending in **`.plugin.js`** — Easy Diffusion will ignore any file that does not match this pattern.
+- Be placed in **`plugins/ui/`** in the Easy Diffusion root directory (not inside `ui/`).
+
+Once placed there and Easy Diffusion is restarted, the server serves your file at:
+
+```
+/plugins/user/my-plugin.plugin.js
+```
+
+The browser loads it automatically as part of the `/get/ui_plugins` discovery sequence.
+
+## Basic plugin structure
+
+Wrap all plugin code in an immediately-invoked function expression (IIFE) so your variables do not leak into the global scope:
+
+```javascript
+// my-plugin.plugin.js
+// Place this file in plugins/ui/ in your Easy Diffusion root directory.
+
+;(function () {
+  "use strict"
+
+  // Your plugin code goes here.
+  console.log("my-plugin loaded")
+
+})()
+```
+
+The `"use strict"` directive is optional but recommended. The semicolon before the opening parenthesis prevents accidental concatenation issues if scripts are combined.
+
+## Registering UI elements
+
+Easy Diffusion exposes a global `PLUGINS` object that acts as the extension point for built-in plugin slots. The most commonly used slot is `IMAGE_INFO_BUTTONS`, which adds buttons to the image result panel:
+
+```javascript
+;(function () {
+  "use strict"
+
+  // Add a button to the image info area for every generated image.
+  PLUGINS["IMAGE_INFO_BUTTONS"].push({
+    html: '<i class="fa-solid fa-download"></i> Export metadata',
+    on_click: function (renderRequest, imageElement) {
+      // renderRequest contains the prompt, seed, sampler, and other settings.
+      // imageElement is the <img> DOM node for the generated image.
+      const data = JSON.stringify(renderRequest, null, 2)
+      const blob = new Blob([data], { type: "application/json" })
+      const url = URL.createObjectURL(blob)
+
+      const link = document.createElement("a")
+      link.href = url
+      link.download = "metadata.json"
+      link.click()
+
+      URL.revokeObjectURL(url)
+    },
+  })
+
+})()
+```
+
+## Modifying the DOM directly
+
+Plugins can also inject HTML anywhere in the page. Use standard DOM APIs after the page has loaded:
+
+```javascript
+;(function () {
+  "use strict"
+
+  // Append a custom panel after the last child of #container.
+  const panel = document.createElement("div")
+  panel.id = "my-plugin-panel"
+  panel.innerHTML = `
+    <label for="my-strength">Custom strength</label>
+    <input id="my-strength" type="range" min="0" max="1" step="0.05" value="0.75">
+  `
+
+  const container = document.getElementById("container")
+  if (container) {
+    container.appendChild(panel)
+  }
+
+})()
+```
+
+## Adding styles
+
+Inject a `<style>` element from within your plugin rather than shipping a separate CSS file:
+
+```javascript
+;(function () {
+  "use strict"
+
+  const style = document.createElement("style")
+  style.textContent = `
+    #my-plugin-panel {
+      padding: 8px;
+      background: var(--background-color2);
+      border-radius: 4px;
+      margin-top: 8px;
+    }
+  `
+  document.head.appendChild(style)
+
+})()
+```
+
+Using CSS custom properties like `--background-color2` lets your plugin follow the active Easy Diffusion theme automatically.
+
+## Example use cases
+
+<CardGroup cols={2}>
+  <Card title="Extra download buttons" icon="download">
+    Add buttons to save images in different formats or with embedded metadata using the `IMAGE_INFO_BUTTONS` slot.
+  </Card>
+  <Card title="Custom image filters" icon="sliders">
+    Intercept generated images and apply client-side canvas transformations before the user saves them.
+  </Card>
+  <Card title="Extra UI controls" icon="toggle-on">
+    Inject sliders, checkboxes, or text fields into the settings panel to expose parameters relevant to your plugin.
+  </Card>
+  <Card title="Keyboard shortcuts" icon="keyboard">
+    Attach `keydown` listeners to the document to trigger common actions without touching the mouse.
+  </Card>
+</CardGroup>
+
+## Tips
+
+<Tip>
+  Look at the built-in core plugins in `ui/plugins/ui/` for real working examples. Files like `tiled-image-download.plugin.js` and `lora-prompt-parser.plugin.js` show how to register buttons, inject dialogs, and work with the `PLUGINS` object.
+</Tip>
+
+<Note>
+  The Easy Diffusion JavaScript API is community-driven and not formally versioned. Check the plugin discussion threads on the [GitHub wiki](https://github.com/easydiffusion/easydiffusion/wiki/UI-Plugins) and Discord for the latest available hooks and patterns.
+</Note>
+
+<Warning>
+  Easy Diffusion must be restarted after you add or rename a plugin file. The server only scans the `plugins/ui/` directory at startup.
+</Warning>

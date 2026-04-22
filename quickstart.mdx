@@ -1,80 +1,95 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Generate your first image with Easy Diffusion"
+description: "Learn how to open the Easy Diffusion interface, enter a text prompt, adjust key settings, and save your first AI-generated image in under five minutes."
 ---
 
-## Get started in three steps
+After installing Easy Diffusion, you're ready to create your first image. The interface opens in your browser at `http://localhost:9000` and provides everything you need to start generating AI artwork from a text description. This page walks you through the complete workflow from opening the UI to saving your result.
 
-Get your documentation site running locally and make your first customization.
+## Open the interface
 
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+When Easy Diffusion starts, it automatically opens a new browser tab at `http://localhost:9000`. If it doesn't open automatically, open your browser and navigate to that address. You'll see the Easy Diffusion UI with a prompt text box at the top.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  If port 9000 is already in use on your system, you can change it by editing `config.yaml` in your Easy Diffusion folder and setting `listen_port` to a different number, then restarting.
 </Note>
+
+## Generate your first image
+
+<Steps>
+  <Step title="Enter a text prompt">
+    Click the **Prompt** text box and type a description of the image you want to create. Be specific — the more detail you provide, the better the result.
+
+    Some prompts to try:
+    - `a photograph of a mountain lake at sunset, golden hour, realistic`
+    - `portrait of a woman with flowers in her hair, oil painting, impressionist style`
+    - `a futuristic city skyline at night, cyberpunk, neon lights, photorealistic`
+  </Step>
+
+  <Step title="Add a negative prompt (optional)">
+    In the **Negative Prompt** field, list things you want to exclude from the image. Common entries:
+
+    `blurry, low quality, ugly, distorted, watermark, text`
+
+    Negative prompts help steer the AI away from unwanted artifacts.
+  </Step>
+
+  <Step title="Choose an image modifier (optional)">
+    Click **Image Modifiers** to browse a library of style tags like *Realistic*, *Pencil Sketch*, *ArtStation*, and *Cinematic*. Click a tag to add it to your prompt. This is a quick way to experiment with different visual styles without crafting a full prompt from scratch.
+  </Step>
+
+  <Step title="Adjust image settings">
+    Before generating, you can optionally adjust these settings in the **Image Settings** panel:
+
+    | Setting | Default | Description |
+    |---------|---------|-------------|
+    | Width | 512 | Output image width in pixels |
+    | Height | 512 | Output image height in pixels |
+    | Steps | 50 | More steps = higher quality but slower |
+    | Guidance scale | 7.5 | How closely to follow your prompt |
+    | Sampler | euler_a | The algorithm used to generate the image |
+    | Seed | 42 | Fixed seed for reproducible results |
+
+    For your first image, leaving these at defaults is fine.
+  </Step>
+
+  <Step title="Click Generate">
+    Click the **Generate** button. You'll see a live preview as the AI draws your image — this is the **Live Preview** feature. On an NVIDIA RTX 3060 12 GB, a 512×512 image with `euler_a` takes about 5 seconds.
+
+    If you want to queue more images while this one is generating, type another prompt and click **Generate** again. Easy Diffusion's **Task Queue** handles them in order.
+  </Step>
+
+  <Step title="Save your image">
+    When the image finishes, it appears in the output area on the right. Click the **Save** icon (or enable **Auto-save** in Image Settings to automatically save every generated image to your disk). Images are saved to `~/Stable Diffusion UI/` in your home folder by default.
+
+    You can also:
+    - Click **Make Similar** to generate variations of the image
+    - Click **Use as Input** to use it as the starting point for image-to-image generation
+    - Click the upscale or face correction buttons to enhance the image
+  </Step>
+</Steps>
+
+## Understanding the output
+
+After generating, each image in the output area includes:
+
+- **Seed** — The exact seed used, so you can reproduce the same image
+- **Copy settings** — Restore all the settings used for this image
+- **Use as Input** — Jump straight into image-to-image or inpainting
+- **Upscale / Fix Faces** — One-click post-processing
+
+## What to try next
+
+<CardGroup cols={2}>
+  <Card title="Text to Image guide" icon="wand-magic-sparkles" href="/generating/text-to-image">
+    Master prompts, negative prompts, weighted words, and prompt variations.
+  </Card>
+  <Card title="Prompt writing guide" icon="pen" href="/generating/prompt-guide">
+    Learn attention syntax, prompt matrices, and style modifiers.
+  </Card>
+  <Card title="Samplers and settings" icon="sliders" href="/generating/samplers-and-settings">
+    Understand every sampler, scheduler, and advanced image setting.
+  </Card>
+  <Card title="Add custom models" icon="puzzle-piece" href="/models/using-models">
+    Use your own Stable Diffusion, SDXL, Flux, or Chroma models.
+  </Card>
+</CardGroup>

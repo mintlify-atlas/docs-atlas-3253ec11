@@ -1,0 +1,109 @@
+---
+title: "Generate images from text prompts in Easy Diffusion"
+description: "Learn how to use Easy Diffusion's text-to-image workflow to turn written prompts into AI-generated artwork with full control over key settings."
+---
+
+Text-to-image (txt2img) is the core workflow in Easy Diffusion. You type a description of what you want to see, configure a handful of settings, click **Make Image**, and the AI generates artwork from scratch. No input image is required — the model interprets your words and builds a picture entirely from the prompt.
+
+## Basic workflow
+
+<Steps>
+  <Step title="Enter a prompt">
+    Type your description in the **Enter Prompt** text box. The default example is `a photograph of an astronaut riding a horse`. Be as specific or as abstract as you like — the model handles both.
+  </Step>
+  <Step title="Add a negative prompt (optional)">
+    Click **Negative Prompt** to expand the field and list things you want excluded from the image, e.g. `fog, blurry, low quality`. Negative prompts are one of the most effective ways to improve output quality.
+  </Step>
+  <Step title="Configure image settings">
+    Expand **Image Settings** to adjust size, sampler, steps, guidance scale, and other parameters. The defaults work well for most prompts.
+  </Step>
+  <Step title="Click Make Image">
+    Press **Make Image** or use the keyboard shortcut **Ctrl+Enter**. The task is added to the queue and the result appears as soon as generation finishes.
+  </Step>
+</Steps>
+
+## Key parameters
+
+| Parameter | Default | Description |
+|---|---|---|
+| `seed` | `42` | Controls the random noise used at generation start. Same seed + same settings = same image. |
+| `width` | `512` | Output image width in pixels. |
+| `height` | `512` | Output image height in pixels. |
+| `num_outputs` | `1` | Total number of images to generate. |
+| `num_inference_steps` | `50` | Number of denoising steps. More steps generally produce higher quality but take longer. |
+| `guidance_scale` | `7.5` | How closely the output follows your prompt. Higher values stay closer to the prompt; very high values (above ~15) can cause artifacts. |
+
+<Tip>
+Use **Random Seed** (the checkbox next to the seed field) when exploring ideas so each generation is unique. Switch to a fixed seed once you find a composition you like, then tweak other parameters without losing the overall structure.
+</Tip>
+
+## Image size guidelines
+
+<CardGroup cols={2}>
+  <Card title="SD 1.x models" icon="image">
+    Use **512×512** as the baseline. The model was trained at this resolution and produces the most coherent results here. Increasing size without upscaling can introduce distortions.
+  </Card>
+  <Card title="SD 2.x models" icon="image">
+    Use **768×768** or larger. SD 2.x models were trained at higher resolutions and perform better with bigger canvas sizes.
+  </Card>
+  <Card title="SDXL models" icon="image">
+    Use **1024×1024** or common aspect ratios like 1152×896. SDXL is optimized for these resolutions.
+  </Card>
+  <Card title="Flux / Chroma models" icon="image">
+    Use **1024×1024** or any resolution divisible by 64. These models are flexible with resolution but perform best at 1 megapixel or above.
+  </Card>
+</CardGroup>
+
+## Prompt syntax features
+
+### Image Modifiers library
+
+Click **+ Image Modifiers** to open a browsable library of style tags — keywords like `Realistic`, `Pencil Sketch`, `ArtStation`, `Oil Painting`, and many more. Click a tag to add it to your prompt. Right-click a modifier to temporarily disable it, or use **Ctrl+Mouse Wheel** to adjust its weight. This is the fastest way to explore different artistic styles without rewriting your prompt from scratch.
+
+### Attention and emphasis
+
+Use `+` and `-` directly in your prompt to increase or decrease the model's attention to a word or phrase:
+
+```text
+apple++ falling from a tree
+```
+
+Each `+` roughly multiplies the token weight by `1.1`. Each `-` divides it. You can stack multiple `+` or `-` characters.
+
+### Weighted prompts
+
+For more precise control, wrap a word or phrase in parentheses and follow it with a numeric weight:
+
+```text
+(red)2.4 (dragon)1.2
+```
+
+Weights above `1.0` increase emphasis; weights below `1.0` reduce it. Weights work best in the range `0.5` to `2.5`.
+
+### Prompt Matrix
+
+Generate multiple variations in a single run by separating alternatives with `|`:
+
+```text
+a photo of an astronaut | illustration | cinematic lighting
+```
+
+Easy Diffusion produces one image per combination. A matrix with three segments generates three images automatically. The **Make Image** button updates its label to show the total count.
+
+### Prompt Set
+
+Use curly braces to expand a prompt into multiple variations:
+
+```text
+a photo of {moon,earth}
+```
+
+This generates two images — one for each value in the set. You can combine Prompt Set and Prompt Matrix in the same prompt.
+
+### Multiple prompts file
+
+Click **Load from a file** next to the prompt box to load a plain text file. Each line in the file becomes a separate image task, queued up automatically. This is useful for batch generation from a curated list of prompts.
+
+<Note>
+The NSFW filter is available in the Settings tab. When enabled, the server blocks NSFW content server-side, preventing it from being generated or displayed regardless of the prompt.
+</Note>

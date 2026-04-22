@@ -1,0 +1,89 @@
+---
+title: "Transform images with Image to Image in Easy Diffusion"
+description: "Use an existing image as a starting point for AI generation in Easy Diffusion, controlling how much the model preserves or reimagines the original."
+---
+
+Image-to-image (img2img) lets you feed an existing picture into the AI as a starting point instead of beginning from pure noise. The model reads the structure, colors, and composition of your input and uses your text prompt to guide how that content is transformed. You control the balance between preserving the original and generating something new using the **Prompt Strength** setting.
+
+## Setting up an initial image
+
+<Steps>
+  <Step title="Add your input image">
+    In the **Initial Image (img2img)** section, load your source image using one of three methods:
+    - Click **Browse** to open a file picker.
+    - Drag and drop an image file from your file manager or from another browser window.
+    - Paste from clipboard using **Ctrl+V**.
+
+    You can also drag a previously generated image from the results panel directly into the initial image area.
+  </Step>
+  <Step title="Write a prompt">
+    Enter a prompt that describes what you want the output to look like. The prompt guides how the model transforms your input. The stronger the prompt strength, the more influence the prompt has relative to the original image.
+  </Step>
+  <Step title="Set Prompt Strength">
+    Adjust **Prompt Strength** (also known as denoising strength) in the Image Settings panel. The default is `0.8`.
+  </Step>
+  <Step title="Generate">
+    Click **Make Image**. The model starts from your input image (with added noise proportional to the prompt strength) and denoises it according to your prompt.
+  </Step>
+</Steps>
+
+## Prompt Strength explained
+
+`prompt_strength` (default: `0.8`) controls how much noise is added to the initial image before denoising begins.
+
+| Value | Effect |
+|---|---|
+| `0.0` | Output is identical to the input — no changes. |
+| `0.3 – 0.5` | Subtle changes; overall composition and colors are preserved. |
+| `0.8` | Significant transformation while still referencing the original structure. |
+| `1.0` | Maximum transformation; the result may bear little resemblance to the input. |
+
+<Tip>
+Start with `0.6` when you want to keep the subject and composition but change the style. Use values above `0.85` when you want a loose interpretation of the input image.
+</Tip>
+
+## Preserve color profile
+
+Enable **Preserve color profile** (the `preserve_init_image_color_profile` parameter) to carry the color histogram of your input image into the output. This is especially useful when inpainting or making targeted edits — without it, the AI can shift the overall hue of the image, producing a red or orange tint in areas that were not supposed to change.
+
+The checkbox is located directly below the initial image section in the UI.
+
+## Loopback: using output as input
+
+The loopback technique feeds the generated output back as the next input image, iterating repeatedly to explore progressively transformed states.
+
+<Steps>
+  <Step title="Generate a first image">
+    Run a standard img2img generation with your initial image and prompt.
+  </Step>
+  <Step title="Drag the output into the initial image slot">
+    From the results panel, drag the generated image into the **Initial Image** input area.
+  </Step>
+  <Step title="Adjust and regenerate">
+    Lower the prompt strength (try `0.4 – 0.6`) to make incremental changes each loop. Update the prompt if you want to steer the evolution in a new direction.
+  </Step>
+  <Step title="Repeat">
+    Continue looping until you reach the result you want.
+  </Step>
+</Steps>
+
+<Note>
+Loopback with high prompt strength values can cause the image to drift significantly from the original. Use lower values (`0.3 – 0.5`) for controlled, gradual transformations.
+</Note>
+
+## Common use cases
+
+<CardGroup cols={2}>
+  <Card title="Style transfer" icon="palette">
+    Load a photograph and use a prompt like `oil painting, impressionist style` to repaint it in a different artistic style while keeping the subject recognizable.
+  </Card>
+  <Card title="Sketch to render" icon="pencil">
+    Use the built-in **Draw** tool to sketch a rough composition, then pass it through img2img with a detailed prompt to render it into a finished image.
+  </Card>
+  <Card title="Upscale with detail" icon="expand">
+    Pass a low-resolution image through img2img with a low prompt strength (`0.3`) to add fine detail without changing the content.
+  </Card>
+  <Card title="Iterative refinement" icon="refresh-cw">
+    Generate multiple variations from the same input at different prompt strengths to compare how each level of transformation affects the composition.
+  </Card>
+</CardGroup>

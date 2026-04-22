@@ -1,122 +1,96 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Easy Diffusion",
+  "theme": "almond",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#e2d0bc",
+    "light": "#555555",
+    "dark": "#a9b7bd"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "https://media.brand.dev/fcdedfef-8593-4847-83c9-c492ff8c2a7e.png",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/easydiffusion/easydiffusion"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/easydiffusion/easydiffusion"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "installation",
+              "quickstart"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Generating Images",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "generating/text-to-image",
+              "generating/image-to-image",
+              "generating/inpainting",
+              "generating/prompt-guide",
+              "generating/samplers-and-settings"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Models & Add-ons",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "models/using-models",
+              "models/lora-embeddings",
+              "models/controlnet",
+              "models/upscaling-face-correction",
+              "models/merging-models"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Configuration",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "configuration/settings",
+              "configuration/performance",
+              "configuration/network-access"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Extend & Develop",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Plugins",
             "pages": [
-              "api-reference/introduction"
+              "plugins/using-plugins",
+              "plugins/writing-ui-plugins",
+              "plugins/writing-server-plugins"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "HTTP API",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/overview",
+              "api/render",
+              "api/filter",
+              "api/models"
+            ]
+          },
+          {
+            "group": "Troubleshooting",
+            "pages": [
+              "troubleshooting/common-issues",
+              "troubleshooting/gpu-compatibility"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

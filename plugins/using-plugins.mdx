@@ -1,0 +1,81 @@
+---
+title: "Installing and using UI plugins in Easy Diffusion 3"
+description: "Extend Easy Diffusion with community-built UI plugins. Learn how to find, install, and manage plugins to add new features to the interface."
+---
+
+Easy Diffusion supports a plugin system that lets you add new capabilities to the browser-based UI without modifying the core application. Plugins are JavaScript files that the server discovers automatically on startup and delivers to the browser alongside the rest of the interface.
+
+## How plugins work
+
+When Easy Diffusion starts, it scans two directories for files ending in `.plugin.js`:
+
+- **Core plugins** — shipped with Easy Diffusion, located in `ui/plugins/ui/` inside the installation.
+- **User plugins** — plugins you install yourself, located in `plugins/ui/` in the Easy Diffusion root directory.
+
+The server exposes these files at `/plugins/core/<filename>` and `/plugins/user/<filename>` respectively. The full list of installed plugins is available via the API:
+
+```
+GET /get/ui_plugins
+```
+
+This endpoint returns a JSON array of plugin paths, which the UI loads in order on every page load.
+
+## Finding community plugins
+
+The Easy Diffusion community maintains a list of available plugins on the [GitHub wiki UI-Plugins page](https://github.com/easydiffusion/easydiffusion/wiki/UI-Plugins). You will find plugins for features such as custom image filters, extended download options, modifier tools, and more.
+
+## Installing a UI plugin
+
+<Steps>
+  <Step title="Download the plugin file">
+    Find a plugin you want to use and download the `.plugin.js` file. The file name must end in `.plugin.js` for Easy Diffusion to recognise it.
+  </Step>
+  <Step title="Copy it to the user plugins folder">
+    Place the file in the `plugins/ui/` folder inside your Easy Diffusion root directory — not inside the `ui/` subfolder.
+
+    ```
+    EasyDiffusion/
+    └── plugins/
+        └── ui/
+            └── my-plugin.plugin.js   ← place it here
+    ```
+
+    <Note>
+      Easy Diffusion creates the `plugins/ui/` directory automatically on first run. If it does not exist yet, create it manually.
+    </Note>
+  </Step>
+  <Step title="Restart Easy Diffusion">
+    Stop and restart Easy Diffusion. The server scans the plugin directory at startup, so any files added while the server is running will not be loaded until you restart.
+  </Step>
+</Steps>
+
+## Verifying the installation
+
+After restarting, you can confirm that your plugin is loaded by calling the plugin list endpoint:
+
+```bash
+curl http://localhost:9000/get/ui_plugins
+```
+
+The response is a JSON array. Your plugin should appear as `/plugins/user/my-plugin.plugin.js`.
+
+## Core plugins vs. user plugins
+
+<CardGroup cols={2}>
+  <Card title="Core plugins" icon="box">
+    Bundled with Easy Diffusion. Located in `ui/plugins/ui/`. These are maintained by the project and update automatically with Easy Diffusion itself.
+  </Card>
+  <Card title="User plugins" icon="user">
+    Installed by you. Located in `plugins/ui/` in the Easy Diffusion root. These are not touched by updates unless you replace them manually.
+  </Card>
+</CardGroup>
+
+If a user plugin and a core plugin share the same file name, the user plugin takes priority. The server tracks file names across both directories and skips duplicates.
+
+## Uninstalling a plugin
+
+Delete the `.plugin.js` file from `plugins/ui/`, then restart Easy Diffusion. The plugin will no longer appear in the `/get/ui_plugins` list and will not be loaded by the browser.
+
+<Warning>
+  There is no in-app plugin manager. All installation and removal is done by copying or deleting files in `plugins/ui/`.
+</Warning>

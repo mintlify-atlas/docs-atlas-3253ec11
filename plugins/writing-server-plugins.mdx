@@ -1,0 +1,139 @@
+---
+title: "Build server-side Python plugins for Easy Diffusion"
+description: "Write Python server plugins to override core image generation logic in Easy Diffusion, including custom conditioning functions via sdkit hooks."
+---
+
+Server plugins are Python modules that Easy Diffusion loads at startup before the render threads begin. Unlike UI plugins, which run in the browser, server plugins execute inside the Easy Diffusion Python process and can intercept or replace parts of the image generation pipeline. The current plugin system exposes one hook: the `get_cond_and_uncond` function from `sdkit.generate.image_generator`.
+
+## File naming and location
+
+A server plugin must match one of these two naming patterns:
+
+| Type | Naming rule | Example |
+|------|------------|---------|
+| Single file | Must end in `_plugin.py` | `my_lora_plugin.py` |
+| Package directory | Must end in `_plugin` | `my_lora_plugin/` |
+
+Place the file or directory in **`plugins/server/`** inside your Easy Diffusion root directory:
+
+```
+EasyDiffusion/
+└── plugins/
+    └── server/
+        └── my_lora_plugin.py   ← single-file plugin
+```
+
+Easy Diffusion adds `plugins/server/` to `sys.path` at startup, so a directory plugin can import sub-modules using normal relative imports.
+
+<Warning>
+  Any file that does not end in `_plugin.py` (for files) or `_plugin` (for directories) is silently ignored. This is by design — it lets you keep helper modules in the same directory without them being treated as plugins.
+</Warning>
+
+## How plugins are loaded
+
+When Easy Diffusion starts, `load_server_plugins()` in `app.py` iterates over `plugins/server/` and imports each matching file or package via `importlib.import_module`. After importing, it calls `apply_plugin`, which checks whether the module exposes a known hook:
+
+```python
+# Simplified from ui/easydiffusion/app.py
+def apply_plugin(file, plugin):
+    if hasattr(plugin, "get_cond_and_uncond"):
+        import sdkit.generate.image_generator
+        sdkit.generate.image_generator.get_cond_and_uncond = plugin.get_cond_and_uncond
+```
+
+If your module defines `get_cond_and_uncond`, Easy Diffusion replaces the default implementation with yours for the duration of the session.
+
+## Available hooks
+
+Currently one hook is supported:
+
+### `get_cond_and_uncond`
+
+This function is called by sdkit during image generation to compute the text conditioning tensors from your prompts. Replacing it lets you change how prompts and negative prompts are converted to model inputs.
+
+The signature must match the one expected by `sdkit.generate.image_generator`:
+
+```python
+def get_cond_and_uncond(model, prompts, negative_prompts, *args, **kwargs):
+    """
+    Compute conditioning tensors for the given prompts.
+
+    Args:
+        model: The loaded Stable Diffusion model object (sdkit context).
+        prompts: List of positive prompt strings for the current batch.
+        negative_prompts: List of negative prompt strings for the current batch.
+        *args, **kwargs: Additional arguments forwarded by sdkit.
+
+    Returns:
+        A tuple of (cond, uncond) tensors.
+    """
+    # Your custom conditioning logic here.
+    pass
+```
+
+## Writing your first server plugin
+
+<Steps>
+  <Step title="Create the plugin file">
+    Create a file whose name ends in `_plugin.py` inside `plugins/server/`:
+
+    ```
+    EasyDiffusion/plugins/server/my_conditioning_plugin.py
+    ```
+  </Step>
+  <Step title="Implement the hook">
+    Define `get_cond_and_uncond` in your module. You can call the original sdkit implementation and post-process its output, or replace it entirely:
+
+    ```python
+    # my_conditioning_plugin.py
+    # Place this file in plugins/server/ in your Easy Diffusion root directory.
+
+    import sdkit.generate.image_generator as _ig
+
+    # Keep a reference to the original function before we replace it.
+    _original_get_cond_and_uncond = _ig.get_cond_and_uncond
+
+
+    def get_cond_and_uncond(model, prompts, negative_prompts, *args, **kwargs):
+        # Example: append a style token to every positive prompt.
+        modified_prompts = [p + ", masterpiece" for p in prompts]
+
+        # Delegate to the original implementation with the modified prompts.
+        return _original_get_cond_and_uncond(
+            model, modified_prompts, negative_prompts, *args, **kwargs
+        )
+    ```
+  </Step>
+  <Step title="Restart Easy Diffusion">
+    Stop and restart Easy Diffusion. You should see log output similar to:
+
+    ```
+    Loading server plugin: my_conditioning_plugin.py
+    Applying server plugin: my_conditioning_plugin.py
+    Overridden get_cond_and_uncond with the one in the server plugin: my_conditioning_plugin.py
+    ```
+
+    If these lines do not appear, check that the file name ends in `_plugin.py` and that it is inside `plugins/server/`.
+  </Step>
+</Steps>
+
+## Package-style plugins
+
+For more complex plugins that need multiple files, use a directory ending in `_plugin`:
+
+```
+EasyDiffusion/plugins/server/my_conditioning_plugin/
+├── __init__.py          ← must define get_cond_and_uncond at the top level
+├── tokenizer.py
+└── weights.py
+```
+
+The directory is imported as a Python package. Easy Diffusion calls `apply_plugin` on the imported package object, so `get_cond_and_uncond` must be importable from the package's top-level `__init__.py`.
+
+## Current limitations
+
+<Note>
+  Server plugins currently support only the `get_cond_and_uncond` hook. If you need to intercept other parts of the pipeline — such as the sampler loop, VAE decoding, or post-processing — those extension points are not yet available through the plugin system. Follow the [Easy Diffusion GitHub repository](https://github.com/easydiffusion/easydiffusion) for updates.
+</Note>
+
+Only one plugin can hold the `get_cond_and_uncond` hook at a time. If multiple plugins in `plugins/server/` define this function, whichever one is loaded last wins. To compose multiple transformations, chain them inside a single plugin module as shown in the example above (capture the previous value before your plugin replaces it).

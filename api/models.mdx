@@ -1,0 +1,585 @@
+---
+title: "Easy Diffusion model and configuration management API"
+description: "Reference for all non-generation Easy Diffusion API endpoints: model listing, app config, system info, health checks, tunnels, and package management."
+---
+
+Beyond `/render` and `/filter`, Easy Diffusion exposes a set of endpoints for inspecting and modifying the server's runtime state. These include reading and writing application configuration, listing available models, checking server health, managing Cloudflare tunnels, and installing optional packages. All endpoints return JSON unless otherwise noted.
+
+---
+
+## GET /get/models
+
+Returns the list of all model files discovered on disk, grouped by type.
+
+```bash
+curl http://localhost:9000/get/models
+```
+
+### Response
+
+```json
+{
+  "models": {
+    "stable-diffusion": ["sd-v1-4", "sd-v1-5", "deliberate-v2"],
+    "vae": ["vae-ft-mse-840000-ema-pruned"],
+    "lora": ["detail-tweaker"],
+    "controlnet": ["control_v11p_sd15_canny"],
+    "hypernetwork": [],
+    "embeddings": []
+  }
+}
+```
+
+<ResponseField name="models" type="object">
+  A dictionary keyed by model type. Each value is an array of model name strings that can be used in the corresponding `use_*_model` fields of a `/render` request.
+</ResponseField>
+
+---
+
+## GET /get/app_config
+
+Returns the current application configuration object.
+
+```bash
+curl http://localhost:9000/get/app_config
+```
+
+### Response
+
+```json
+{
+  "update_branch": "main",
+  "render_devices": "auto",
+  "models_dir": "/home/user/Easy Diffusion/models",
+  "vram_usage_level": "balanced",
+  "backend": "ed_diffusers",
+  "ui": {
+    "open_browser_on_start": true
+  },
+  "net": {
+    "listen_to_network": true,
+    "listen_port": 9000
+  }
+}
+```
+
+<ResponseField name="update_branch" type="string">
+  Git branch used for application updates. Default `"main"`.
+</ResponseField>
+
+<ResponseField name="render_devices" type="string | string[]">
+  Active render device(s). `"auto"` lets Easy Diffusion choose automatically; explicit values follow the pattern `"cuda:0"`, `"cuda:1"`, `"cpu"`.
+</ResponseField>
+
+<ResponseField name="models_dir" type="string">
+  Absolute path to the directory where model files are stored.
+</ResponseField>
+
+<ResponseField name="vram_usage_level" type="string">
+  Default VRAM management level: `"low"`, `"medium"`, or `"balanced"`.
+</ResponseField>
+
+<ResponseField name="backend" type="string">
+  Active diffusion backend: `"ed_diffusers"`, `"webui"`, or `"ed_classic"`.
+</ResponseField>
+
+<ResponseField name="ui" type="object">
+  UI-specific settings.
+  <Expandable title="properties">
+    <ResponseField name="open_browser_on_start" type="boolean">
+      Whether to open a browser window when the server starts.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="net" type="object">
+  Network settings.
+  <Expandable title="properties">
+    <ResponseField name="listen_to_network" type="boolean">
+      When `true`, the server binds to all network interfaces instead of only `localhost`.
+    </ResponseField>
+    <ResponseField name="listen_port" type="number">
+      Port the HTTP server listens on. Default `9000`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## POST /app_config
+
+Updates application configuration. Settings are persisted to disk and take effect immediately (device changes trigger a render thread restart).
+
+<Note>
+  The `block_nsfw` key is protected and cannot be changed via this endpoint.
+</Note>
+
+```bash
+curl --request POST \
+  --url http://localhost:9000/app_config \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "render_devices": "cuda:0",
+    "vram_usage_level": "low",
+    "listen_port": 9000
+  }'
+```
+
+### Request body
+
+<ParamField body="update_branch" type="string">
+  Git branch for application updates. Typical values: `"main"`, `"beta"`.
+</ParamField>
+
+<ParamField body="render_devices" type="string | string[]">
+  Device or comma-separated list of devices to use for rendering. Examples: `"auto"`, `"cuda:0"`, `"cuda:0,cuda:1"`, `"cpu"`.
+</ParamField>
+
+<ParamField body="model_vae" type="string">
+  Default VAE model to pair with all Stable Diffusion checkpoints.
+</ParamField>
+
+<ParamField body="ui_open_browser_on_start" type="boolean">
+  Open a browser tab automatically when the server starts.
+</ParamField>
+
+<ParamField body="listen_to_network" type="boolean">
+  Bind the server to all network interfaces (`0.0.0.0`) instead of loopback only.
+</ParamField>
+
+<ParamField body="listen_port" type="number">
+  Port to listen on. Requires a server restart to take effect.
+</ParamField>
+
+<ParamField body="backend" type="string">
+  Diffusion backend to use. One of `"ed_diffusers"`, `"webui"`, or `"ed_classic"`.
+</ParamField>
+
+<ParamField body="models_dir" type="string">
+  Absolute path to the models directory.
+</ParamField>
+
+<ParamField body="vram_usage_level" type="string" default='"balanced"'>
+  Default VRAM usage level for all tasks. One of `"low"`, `"medium"`, or `"balanced"`.
+</ParamField>
+
+### Response
+
+```json
+{ "status": "OK" }
+```
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Configuration saved successfully |
+| `400` | Invalid `render_devices` value |
+| `500` | Failed to write configuration to disk |
+
+---
+
+## POST /model/merge
+
+Merges two Stable Diffusion checkpoint files into a new blended model and saves it to the models directory.
+
+```bash
+curl --request POST \
+  --url http://localhost:9000/model/merge \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "model0": "sd-v1-4",
+    "model1": "deliberate-v2",
+    "ratio": 0.5,
+    "out_path": "my-blend",
+    "use_fp16": true
+  }'
+```
+
+### Request body
+
+<ParamField body="model0" type="string" required>
+  Name of the first source model (relative path from the stable-diffusion models directory, without extension).
+</ParamField>
+
+<ParamField body="model1" type="string" required>
+  Name of the second source model.
+</ParamField>
+
+<ParamField body="ratio" type="number" required>
+  Blending ratio. `0.0` produces a copy of `model0`; `1.0` produces a copy of `model1`. `0.5` gives an equal blend.
+</ParamField>
+
+<ParamField body="out_path" type="string" default='"mix"'>
+  Output filename (without extension) for the merged model. Special characters are replaced with underscores. The file is written to the stable-diffusion models directory.
+</ParamField>
+
+<ParamField body="use_fp16" type="boolean" default="true">
+  Save the merged model in half-precision (FP16) to reduce file size.
+</ParamField>
+
+### Response
+
+```json
+{ "status": "OK" }
+```
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Merge completed and saved |
+| `500` | Merge failed (e.g. incompatible architectures, disk error) |
+
+---
+
+## GET /get/system_info
+
+Returns information about available compute devices, network interfaces, and the active backend.
+
+```bash
+curl http://localhost:9000/get/system_info
+```
+
+### Response
+
+```json
+{
+  "devices": {
+    "all": { "cuda:0": { "name": "NVIDIA GeForce RTX 3090", "mem_free": 18000, "mem_total": 24000 } },
+    "active": ["cuda:0"],
+    "config": "auto"
+  },
+  "hosts": ["127.0.0.1", "192.168.1.42"],
+  "default_output_dir": "/home/user/Easy Diffusion/images",
+  "enforce_output_dir": false,
+  "enforce_output_metadata": false,
+  "backend_url": "http://localhost:7860"
+}
+```
+
+<ResponseField name="devices" type="object">
+  Information about all detected compute devices and the currently active ones.
+  <Expandable title="properties">
+    <ResponseField name="all" type="object">
+      Map of device identifier to device details (name, free VRAM, total VRAM).
+    </ResponseField>
+    <ResponseField name="active" type="string[]">
+      List of device identifiers currently used for rendering.
+    </ResponseField>
+    <ResponseField name="config" type="string | string[]">
+      The `render_devices` value from the application config.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="hosts" type="string[]">
+  IP addresses the server is accessible from.
+</ResponseField>
+
+<ResponseField name="default_output_dir" type="string">
+  Absolute path where generated images are saved by default.
+</ResponseField>
+
+<ResponseField name="enforce_output_dir" type="boolean">
+  When `true`, the `force_save_path` config key is active and overrides any client-specified save path.
+</ResponseField>
+
+<ResponseField name="enforce_output_metadata" type="boolean">
+  When `true`, the `force_save_metadata` config key is active.
+</ResponseField>
+
+<ResponseField name="backend_url" type="string">
+  Base URL of the active diffusion backend process.
+</ResponseField>
+
+---
+
+## GET /ping
+
+Health check endpoint. Returns server state and, optionally, the status of all tasks associated with a session.
+
+```bash
+# Basic health check
+curl http://localhost:9000/ping
+
+# Session-aware health check
+curl "http://localhost:9000/ping?session_id=my-session"
+```
+
+### Query parameters
+
+<ParamField query="session_id" type="string">
+  When provided, the response includes a `tasks` object listing the status of every task in that session.
+</ParamField>
+
+### Response
+
+```json
+{
+  "status": "Online",
+  "tasks": {
+    "4472489424": "completed"
+  },
+  "devices": {
+    "all": {},
+    "active": ["cuda:0"],
+    "config": "auto"
+  },
+  "packages_installed": ["gfpgan", "realesrgan"],
+  "packages_installing": []
+}
+```
+
+<ResponseField name="status" type="string">
+  Current server state: `"Online"`, `"LoadingModel"`, `"Rendering"`, or `"Unavailable"`.
+</ResponseField>
+
+<ResponseField name="tasks" type="object">
+  Present only when `session_id` is provided. Maps task IDs to their status strings.
+</ResponseField>
+
+<ResponseField name="devices" type="object">
+  Same device information structure as `/get/system_info`.
+</ResponseField>
+
+<ResponseField name="packages_installed" type="string[]">
+  Names of optional packages currently installed.
+</ResponseField>
+
+<ResponseField name="packages_installing" type="string[]">
+  Names of packages currently being installed asynchronously.
+</ResponseField>
+
+<ResponseField name="cloudflare" type="string">
+  Public Cloudflare tunnel URL, present only when a tunnel is active.
+</ResponseField>
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Server is alive |
+| `500` | Render thread has died or encountered a fatal error |
+
+---
+
+## GET /image/stream/{task_id}
+
+Streams JSON progress events for a running task and returns the final result when complete. The response is a `StreamingResponse` with content type `application/json`.
+
+```bash
+curl http://localhost:9000/image/stream/4472489424
+```
+
+### Path parameters
+
+<ParamField path="task_id" type="number" required>
+  The numeric task ID returned by `/render` or `/filter`.
+</ParamField>
+
+### Response
+
+While the task is running, the server pushes newline-delimited JSON progress objects. When generation is complete the final object contains the full output (see the `/render` stream payload documentation).
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Task found; response body is streaming |
+| `404` | No task with the given ID exists in the cache |
+| `425` | Task exists but has not started yet; retry after a short delay |
+
+---
+
+## GET /image/stop
+
+Requests cancellation of a running task. The task is marked with a stop error and will terminate at the next safe checkpoint.
+
+```bash
+curl "http://localhost:9000/image/stop?task=4472489424"
+```
+
+### Query parameters
+
+<ParamField query="task" type="number" required>
+  Numeric ID of the task to stop.
+</ParamField>
+
+### Response
+
+```json
+["OK"]
+```
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Stop signal delivered |
+| `404` | Task not found in cache |
+| `409` | Task is already stopped, or no task is currently running |
+
+---
+
+## GET /image/tmp/{task_id}/{img_id}
+
+Returns an individual output image as a JPEG stream. Available during and after generation when `stream_image_progress` is enabled, or after the task completes.
+
+```bash
+curl http://localhost:9000/image/tmp/4472489424/0 --output image.jpg
+```
+
+### Path parameters
+
+<ParamField path="task_id" type="number" required>
+  Numeric task ID.
+</ParamField>
+
+<ParamField path="img_id" type="number" required>
+  Zero-based index of the image within the task's output array.
+</ParamField>
+
+### Response
+
+Raw JPEG image data with content type `image/jpeg`.
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Image returned as JPEG stream |
+| `410` | Task has expired from the server cache |
+| `425` | Image slot exists but data is not yet available |
+| `500` | Error reading image data |
+
+---
+
+## GET /sha256/{obj_path}
+
+Computes and returns the SHA-256 digest of a model file. Useful for verifying model integrity.
+
+```bash
+curl http://localhost:9000/sha256/stable-diffusion/sd-v1-5
+```
+
+### Path parameters
+
+<ParamField path="obj_path" type="string" required>
+  Path in the format `{model_type}/{model_name}`. The first path segment is interpreted as the model type (e.g. `stable-diffusion`, `lora`, `vae`); the remainder is the model name used to resolve the file on disk.
+</ParamField>
+
+### Response
+
+```json
+{ "digest": "e1441589a6f3c5a53f5f54d0975a18a7814b498a7af4c4b56dafe3df7a6b1aef" }
+```
+
+<ResponseField name="digest" type="string">
+  Hexadecimal SHA-256 digest of the model file.
+</ResponseField>
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Digest computed |
+| `404` | Model file could not be resolved |
+| `500` | Error reading the file |
+
+---
+
+## POST /package/{package_name}
+
+Installs or uninstalls an optional package (e.g. `gfpgan`, `realesrgan`). The operation runs asynchronously; poll `/ping` to check `packages_installing` for completion.
+
+```bash
+# Install a package
+curl --request POST \
+  --url http://localhost:9000/package/realesrgan \
+  --header 'Content-Type: application/json' \
+  --data '{ "command": "install" }'
+
+# Uninstall a package
+curl --request POST \
+  --url http://localhost:9000/package/realesrgan \
+  --header 'Content-Type: application/json' \
+  --data '{ "command": "uninstall" }'
+```
+
+### Path parameters
+
+<ParamField path="package_name" type="string" required>
+  Name of the package to install or uninstall (e.g. `"gfpgan"`, `"realesrgan"`, `"codeformer"`).
+</ParamField>
+
+### Request body
+
+<ParamField body="command" type="string" required>
+  Action to perform. Must be `"install"` or `"uninstall"`.
+</ParamField>
+
+### Response
+
+```json
+{ "status": "OK" }
+```
+
+| Status | Condition |
+|--------|-----------|
+| `200` | Command accepted |
+| `500` | Unknown command or installation error |
+
+---
+
+## POST /tunnel/cloudflare/start
+
+Starts a Cloudflare tunnel that exposes the local Easy Diffusion server on a public HTTPS URL. Requires the `pycloudflared` package.
+
+```bash
+curl --request POST \
+  --url http://localhost:9000/tunnel/cloudflare/start \
+  --header 'Content-Type: application/json' \
+  --data '{}'
+```
+
+### Response
+
+```json
+{ "address": "https://random-name.trycloudflare.com" }
+```
+
+<ResponseField name="address" type="string">
+  Public tunnel URL assigned by Cloudflare. Share this URL to allow remote access while the tunnel is active.
+</ResponseField>
+
+---
+
+## POST /tunnel/cloudflare/stop
+
+Terminates the active Cloudflare tunnel.
+
+```bash
+curl --request POST \
+  --url http://localhost:9000/tunnel/cloudflare/stop \
+  --header 'Content-Type: application/json' \
+  --data '{}'
+```
+
+### Response
+
+Returns an empty `200 OK` on success.
+
+<Warning>
+  Once the tunnel is stopped, any active remote sessions connected through the Cloudflare URL will lose access immediately.
+</Warning>
+
+---
+
+## GET /get/modifiers
+
+Returns the list of prompt modifier categories and their entries, used to populate the modifier picker in the UI.
+
+```bash
+curl http://localhost:9000/get/modifiers
+```
+
+The response shape mirrors the modifier JSON files bundled with Easy Diffusion and varies by installation. Each entry contains modifier text that can be appended to a prompt.
+
+---
+
+## GET /get/ui_plugins
+
+Returns the list of installed UI plugin metadata, used by the frontend to load plugin scripts.
+
+```bash
+curl http://localhost:9000/get/ui_plugins
+```
+
+The response is an array of plugin descriptors as defined by the installed plugin files.

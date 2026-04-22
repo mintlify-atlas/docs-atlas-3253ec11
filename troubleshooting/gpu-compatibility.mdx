@@ -1,0 +1,188 @@
+---
+title: "Easy Diffusion GPU compatibility and hardware requirements"
+description: "Supported GPUs for Easy Diffusion: NVIDIA CUDA, AMD ROCm, Apple Silicon Metal, and CPU fallback — with VRAM requirements by resolution."
+---
+
+Easy Diffusion runs on a wide range of hardware. On Windows and Linux, NVIDIA and AMD GPUs are supported. On Mac, Apple Silicon (M1 through M4) is supported natively using Metal. Any system — including those without a dedicated GPU — can use the CPU fallback, though it is significantly slower. This page explains what hardware is required, how to configure multi-GPU setups, and how much VRAM different resolutions need.
+
+## Supported hardware
+
+<Tabs>
+  <Tab title="NVIDIA">
+    NVIDIA is the most widely supported GPU vendor for Easy Diffusion and offers the best performance.
+
+    **Requirements:**
+    - CUDA Compute capability **3.7 or higher** ([check your GPU](https://en.wikipedia.org/wiki/CUDA#GPUs_supported))
+    - Minimum **2 GB GPU RAM**
+    - Recommended **8 GB+** for SDXL and large images
+
+    **Platform support:** Windows and Linux
+
+    <Note>
+      TensorRT acceleration is available as an optional install for NVIDIA GPUs. When installed, an `Enable TensorRT` option appears in the Settings tab. TensorRT can significantly speed up inference on supported NVIDIA architectures.
+    </Note>
+
+    **Common NVIDIA GPU tiers:**
+
+    | GPU series | VRAM | Suitable for |
+    |------------|------|--------------|
+    | GTX 10xx / 16xx | 4–8 GB | SD 1.5 at 512–768px |
+    | RTX 20xx / 30xx | 6–12 GB | SD 1.5 and SDXL at 512–1024px |
+    | RTX 40xx | 8–24 GB | SDXL, Flux, large images |
+  </Tab>
+
+  <Tab title="AMD">
+    AMD GPUs are supported on both Windows and Linux, though Linux support via ROCm is more mature.
+
+    **Requirements:**
+    - Minimum **2 GB GPU RAM**
+    - Linux: **ROCm 5.2 or newer** required
+    - Windows: AMD support available (no ROCm required)
+
+    **Platform support:** Windows and Linux
+
+    <Warning>
+      ROCm is a Linux-only technology from AMD. On Linux, ensure your GPU is listed in the [ROCm supported hardware list](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html) and that ROCm 5.2 or newer is installed before running Easy Diffusion. The Easy Diffusion installer handles PyTorch installation automatically once ROCm is present.
+    </Warning>
+  </Tab>
+
+  <Tab title="Apple Silicon">
+    Apple M-series chips are supported natively using the Metal Performance Shaders (MPS) backend. No additional drivers or software are required beyond macOS.
+
+    **Supported chips:** M1, M2, M3, M4 (all variants including Pro, Max, and Ultra)
+
+    **Backend:** Metal Performance Shaders (MPS)
+
+    <Note>
+      Intel-based Macs with AMD GPUs can run Easy Diffusion using the CPU fallback. Native GPU acceleration on Intel Mac GPUs is not explicitly supported.
+    </Note>
+
+    Apple Silicon uses unified memory shared between the CPU and GPU, so the effective available VRAM depends on your total system RAM and what macOS has allocated to other processes.
+
+    | Chip variant | Total unified memory | Effective for image generation |
+    |-------------|---------------------|-------------------------------|
+    | M1 / M2 (8 GB) | 8 GB | SD 1.5 at 512px; tight at 768px |
+    | M1 / M2 (16 GB) | 16 GB | SD 1.5 and SDXL comfortably |
+    | M1 Max / M2 Max+ | 32–192 GB | SDXL, Flux, large images |
+  </Tab>
+
+  <Tab title="CPU">
+    Easy Diffusion can run entirely on the CPU with no GPU required. This is the automatic fallback when no compatible GPU is detected.
+
+    <Warning>
+      CPU inference is **very slow**. A single 512×512 image can take several minutes instead of seconds. Use this mode only when a compatible GPU is not available.
+    </Warning>
+
+    To force CPU rendering, set the following in `config.yaml`:
+
+    ```yaml config.yaml
+    render_devices: "cpu"
+    ```
+
+    **Requirements:**
+    - Any modern x86-64 CPU
+    - Minimum **8 GB system RAM** (16 GB recommended)
+    - At least 25 GB of disk space for models and packages
+
+    <Tip>
+      On Apple Silicon Macs, Metal (MPS) is preferred over CPU. Only set `render_devices: "cpu"` on Mac if you are debugging or benchmarking.
+    </Tip>
+  </Tab>
+</Tabs>
+
+## Multi-GPU setup
+
+Easy Diffusion can spread rendering tasks across multiple GPUs automatically, improving throughput when running multiple images in parallel.
+
+<AccordionGroup>
+  <Accordion title="Automatic GPU selection (recommended)">
+    The default configuration uses `"auto"`, which detects all available compatible GPUs and spreads tasks across them:
+
+    ```yaml config.yaml
+    render_devices: "auto"
+    ```
+
+    When `auto` is set, the CPU is excluded from rendering unless no other device is available or the user explicitly requests it. This ensures tasks always run on the fastest available device.
+  </Accordion>
+
+  <Accordion title="Select specific GPUs">
+    To use only specific NVIDIA GPUs, list them by their CUDA device index:
+
+    ```yaml config.yaml
+    render_devices: "cuda:0,cuda:1"
+    ```
+
+    Use `cuda:0` for the first GPU, `cuda:1` for the second, and so on. This is useful if one GPU is used for display output and has less free VRAM.
+
+    For AMD GPUs on Linux (ROCm), the same format applies:
+
+    ```yaml config.yaml
+    render_devices: "cuda:0"
+    ```
+  </Accordion>
+
+  <Accordion title="How task distribution works">
+    Each render device runs in its own render thread. When you submit tasks, the task manager distributes them across all active render threads.
+
+    - Tasks are assigned to whichever thread is free first.
+    - If a task requests a specific device (e.g. via a plugin), it waits for that device's thread.
+    - The CPU thread, when active, only picks up tasks if no GPU threads are available.
+    - The server protects against overload by limiting the task queue to `2× the number of active render threads` per session.
+  </Accordion>
+</AccordionGroup>
+
+## VRAM requirements by resolution
+
+The table below shows how much GPU RAM is needed to generate images comfortably at common resolutions using Stable Diffusion 1.5 on the `low` VRAM usage setting.
+
+| Resolution | Minimum GPU RAM (low mode) | Notes |
+|------------|---------------------------|-------|
+| 512×512 | < 2 GB | Baseline SD 1.5 resolution |
+| 768×768 | < 3 GB | Higher quality, more detail |
+| 1024×1024 | 6–8 GB | SDXL recommended minimum |
+| 1024×1024+ | 8 GB+ | SDXL, Flux, fast mode |
+
+<Note>
+  These are approximate figures for the `low` VRAM usage level. Using `balanced` or `medium` VRAM usage mode will require more GPU RAM but generate images faster.
+</Note>
+
+### VRAM usage levels
+
+Easy Diffusion offers three VRAM usage levels, configurable from the UI Settings tab or `config.yaml`:
+
+| Level | Speed | VRAM usage | When to use |
+|-------|-------|-----------|-------------|
+| `low` | Slowest | Minimum | GPUs with 2–4 GB VRAM |
+| `balanced` | Default | Moderate | Most mid-range GPUs |
+| `medium` | Fastest | Maximum | 8 GB+ GPUs with headroom to spare |
+
+```yaml config.yaml
+vram_usage_level: "low"   # or "balanced" or "medium"
+```
+
+## GPU detection with torchruntime
+
+Starting from v3.0.13 and v3.5.5, Easy Diffusion uses [torchruntime](https://github.com/torchruntime/torchruntime) for GPU detection and PyTorch installation. Torchruntime was built from Easy Diffusion's own torch-installation code and supports a wider range of GPU platforms and operating systems than the previous custom logic.
+
+This means Easy Diffusion automatically installs the correct version of PyTorch for your detected hardware — CUDA for NVIDIA, ROCm for AMD on Linux, MPS for Apple Silicon — without requiring manual configuration.
+
+<Tip>
+  If your GPU is not being detected correctly, re-run the Easy Diffusion installer. Torchruntime will re-probe the hardware and install or update PyTorch as needed.
+</Tip>
+
+## Hardware summary
+
+<CardGroup cols={2}>
+  <Card title="NVIDIA GPU" icon="microchip">
+    CUDA Compute 3.7+, minimum 2 GB VRAM. Best overall performance. Optional TensorRT support. Windows and Linux.
+  </Card>
+  <Card title="AMD GPU" icon="microchip">
+    Minimum 2 GB VRAM. Linux requires ROCm 5.2+. Windows support available. Performance varies by model.
+  </Card>
+  <Card title="Apple Silicon" icon="apple">
+    M1, M2, M3, M4 supported natively via Metal. No extra drivers required. Uses unified memory.
+  </Card>
+  <Card title="CPU fallback" icon="server">
+    Works on any CPU. Very slow — expect several minutes per image. Use when no GPU is available.
+  </Card>
+</CardGroup>

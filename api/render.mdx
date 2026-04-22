@@ -1,0 +1,346 @@
+---
+title: "POST /render — Generate images with Easy Diffusion"
+description: "Submit an image generation task to Easy Diffusion. Supports txt2img, img2img, inpainting, ControlNet, LoRA, and multi-model workflows."
+---
+
+The `/render` endpoint accepts a JSON body describing a complete image generation request and immediately enqueues it for processing. The response contains a task ID and a stream URL you can poll to receive progress updates and the final output. Generation parameters and model selection are combined in a single flat JSON object.
+
+## Request body
+
+The request body is a flat JSON object. Fields from `GenerateImageRequest`, `RenderTaskData`, `ModelsData`, `OutputFormatData`, and `SaveToDiskData` are all merged at the top level.
+
+### Image generation parameters
+
+<ParamField body="prompt" type="string" default='""'>
+  The text prompt describing the image to generate. Supports standard Stable Diffusion prompt syntax including attention weighting with `()` and `[]`.
+</ParamField>
+
+<ParamField body="negative_prompt" type="string" default='""'>
+  Text describing what to avoid in the generated image.
+</ParamField>
+
+<ParamField body="seed" type="number" default="42">
+  Random seed for reproducibility. Use `-1` to generate a random seed each run.
+</ParamField>
+
+<ParamField body="width" type="number" default="512">
+  Output image width in pixels. Should be a multiple of 8. Common values: `512`, `768`, `1024`.
+</ParamField>
+
+<ParamField body="height" type="number" default="512">
+  Output image height in pixels. Should be a multiple of 8.
+</ParamField>
+
+<ParamField body="num_outputs" type="number" default="1">
+  Number of images to generate in this request.
+</ParamField>
+
+<ParamField body="num_inference_steps" type="number" default="50">
+  Number of denoising steps. Higher values produce more refined images at the cost of generation time.
+</ParamField>
+
+<ParamField body="guidance_scale" type="number" default="7.5">
+  Classifier-free guidance scale. Higher values make the output adhere more closely to the prompt. Typical range: `5`–`20`.
+</ParamField>
+
+<ParamField body="distilled_guidance_scale" type="number" default="3.5">
+  Guidance scale used for distilled models such as Flux and Chroma. Ignored for standard Stable Diffusion models.
+</ParamField>
+
+<ParamField body="sampler_name" type="string">
+  Sampling algorithm to use. Supported values depend on the active backend. Examples: `"ddim"`, `"plms"`, `"heun"`, `"euler"`, `"euler_a"`, `"dpm2"`, `"dpm2_a"`, `"lms"`.
+</ParamField>
+
+<ParamField body="scheduler_name" type="string">
+  Scheduler to pair with the sampler. Leave unset to use the model's default scheduler.
+</ParamField>
+
+<ParamField body="tiling" type="string">
+  Enable seamless tiling. One of `"x"` (horizontal), `"y"` (vertical), or `"xy"` (both). Omit or set to `null` to disable.
+</ParamField>
+
+### img2img and inpainting
+
+<ParamField body="init_image" type="string">
+  Base64-encoded source image for img2img or inpainting mode. When provided, generation starts from this image rather than pure noise.
+</ParamField>
+
+<ParamField body="mask" type="string">
+  Base64-encoded grayscale mask for inpainting. White areas are regenerated; black areas are preserved. This field is aliased to `init_image_mask` internally.
+</ParamField>
+
+<ParamField body="prompt_strength" type="number" default="0.8">
+  How much the prompt reshapes the init image in img2img mode. `0.0` returns the original image unchanged; `1.0` ignores the init image entirely.
+</ParamField>
+
+<ParamField body="preserve_init_image_color_profile" type="boolean" default="false">
+  When `true`, the color profile of the init image is applied to the output to reduce color shift.
+</ParamField>
+
+<ParamField body="strict_mask_border" type="boolean" default="false">
+  When `true`, enforces a hard edge at the inpainting mask boundary rather than blending.
+</ParamField>
+
+### ControlNet
+
+<ParamField body="control_image" type="string">
+  Base64-encoded control image for ControlNet conditioning (e.g. a depth map, canny edge map, or pose skeleton).
+</ParamField>
+
+<ParamField body="control_alpha" type="number | number[]">
+  Strength of ControlNet conditioning. Accepts a single float or an array of floats when multiple ControlNet models are active.
+</ParamField>
+
+<ParamField body="controlnet_filter" type="string">
+  Pre-processing filter to apply to the `control_image` before passing it to the ControlNet model. Examples: `"canny"`, `"depth"`, `"openpose"`.
+</ParamField>
+
+### Reference images
+
+<ParamField body="ref_images" type="string[]">
+  List of base64-encoded reference images for vision-based models that support image conditioning.
+</ParamField>
+
+### Fine-tuning and adapters
+
+<ParamField body="hypernetwork_strength" type="number" default="0">
+  Influence weight for the loaded hypernetwork model. Range: `0.0`–`1.0`.
+</ParamField>
+
+<ParamField body="lora_alpha" type="number | number[]" default="0">
+  LoRA weight(s). Accepts a single float or an array when multiple LoRA models are loaded.
+</ParamField>
+
+### Model selection
+
+<ParamField body="use_stable_diffusion_model" type="string | string[]" default='"sd-v1-4"'>
+  Relative path (from the models directory) to the Stable Diffusion checkpoint to load, or an array of paths for multi-model workflows.
+</ParamField>
+
+<ParamField body="use_vae_model" type="string | string[]">
+  Path to a VAE model file. Overrides the VAE bundled with the checkpoint.
+</ParamField>
+
+<ParamField body="use_text_encoder_model" type="string | string[]">
+  Path to a custom text encoder (CLIP) model.
+</ParamField>
+
+<ParamField body="use_hypernetwork_model" type="string | string[]">
+  Path to a hypernetwork model file.
+</ParamField>
+
+<ParamField body="use_lora_model" type="string | string[]">
+  Path to one or more LoRA model files.
+</ParamField>
+
+<ParamField body="use_controlnet_model" type="string | string[]">
+  Path to one or more ControlNet model files.
+</ParamField>
+
+<ParamField body="use_embeddings_model" type="string | string[]">
+  Path to one or more textual inversion embedding files.
+</ParamField>
+
+### Post-processing
+
+<ParamField body="use_face_correction" type="string | string[]">
+  Enable face restoration after generation. Accepted values: `"GFPGANv1.3"`, `"codeformer"`. Pass the model filename.
+</ParamField>
+
+<ParamField body="use_upscale" type="string | string[]">
+  Enable upscaling after generation. Pass the upscaler model name, e.g. `"realesrgan"`, `"esrgan_4x"`, `"latent_upscaler"`.
+</ParamField>
+
+<ParamField body="upscale_amount" type="number" default="4">
+  Upscaling factor. Typically `2` or `4`.
+</ParamField>
+
+<ParamField body="latent_upscaler_steps" type="number" default="10">
+  Number of diffusion steps used by the latent upscaler. Only applies when `use_upscale` is `"latent_upscaler"`.
+</ParamField>
+
+<ParamField body="codeformer_fidelity" type="number" default="0.5">
+  CodeFormer restoration fidelity. `0.0` maximises restoration quality; `1.0` preserves the original face more faithfully. Range: `0.0`–`1.0`.
+</ParamField>
+
+<ParamField body="block_nsfw" type="boolean" default="false">
+  When `true`, runs NSFW detection and replaces flagged outputs with a black image.
+</ParamField>
+
+<ParamField body="clip_skip" type="boolean" default="false">
+  Skip the last CLIP layer. Some anime-style models produce better results with this enabled.
+</ParamField>
+
+### Task and session
+
+<ParamField body="session_id" type="string" default='"session"'>
+  Identifier for the browser session. Used to group tasks together for `/ping` session reporting.
+</ParamField>
+
+<ParamField body="vram_usage_level" type="string" default='"balanced"'>
+  VRAM management strategy. One of `"low"`, `"medium"`, or `"balanced"`. Lower values offload more to RAM at the cost of speed.
+</ParamField>
+
+### Streaming
+
+<ParamField body="stream_image_progress" type="boolean" default="false">
+  When `true`, intermediate decoded images are pushed to the stream during generation so you can preview partial results.
+</ParamField>
+
+<ParamField body="stream_image_progress_interval" type="number" default="5">
+  How often (in inference steps) to push a preview image when `stream_image_progress` is `true`.
+</ParamField>
+
+### Output format
+
+<ParamField body="output_format" type="string" default='"jpeg"'>
+  Output image format. One of `"jpeg"`, `"png"`, or `"webp"`.
+</ParamField>
+
+<ParamField body="output_quality" type="number" default="75">
+  Compression quality for JPEG and WebP outputs. Range: `1`–`100`.
+</ParamField>
+
+<ParamField body="output_lossless" type="boolean" default="false">
+  When `true`, use lossless compression for WebP output.
+</ParamField>
+
+<ParamField body="save_to_disk_path" type="string">
+  Absolute path on the server's filesystem where completed images are saved. When omitted, images are kept in memory only.
+</ParamField>
+
+<ParamField body="metadata_output_format" type="string" default='"txt"'>
+  Format for the sidecar metadata file written alongside saved images. One of `"txt"` or `"json"`.
+</ParamField>
+
+## Response
+
+The endpoint returns immediately with a task envelope. The actual images arrive via the stream URL.
+
+```json
+{
+  "status": "Online",
+  "queue": 0,
+  "stream": "/image/stream/4472489424",
+  "task": 4472489424
+}
+```
+
+<ResponseField name="status" type="string">
+  Current server state: `"Online"`, `"LoadingModel"`, `"Rendering"`, or `"Unavailable"`.
+</ResponseField>
+
+<ResponseField name="queue" type="number">
+  Number of tasks ahead of this one in the queue.
+</ResponseField>
+
+<ResponseField name="stream" type="string">
+  Relative URL for the streaming response. Append to the base URL and open with a GET request.
+</ResponseField>
+
+<ResponseField name="task" type="number">
+  Numeric task ID for use with `/image/stream/{task_id}`, `/image/stop`, and `/image/tmp/{task_id}/{img_id}`.
+</ResponseField>
+
+### Completed stream payload
+
+When the task finishes, the stream sends a final JSON object:
+
+```json
+{
+  "status": "succeeded",
+  "render_request": { "prompt": "a cat", "seed": 42, "..." : "..." },
+  "task_data": { "session_id": "session", "vram_usage_level": "balanced", "..." : "..." },
+  "output": [
+    {
+      "data": "<base64-encoded image>",
+      "seed": 42,
+      "path_abs": "/home/user/Easy Diffusion/images/..."
+    }
+  ]
+}
+```
+
+## Error responses
+
+| Status | Condition |
+|--------|-----------|
+| `500` | Render thread has died, or an unhandled exception occurred |
+| `503` | Task queue is full; retry after a short delay |
+
+## Examples
+
+<Tabs>
+  <Tab title="txt2img">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/render \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "prompt": "a photorealistic cat sitting on a windowsill, golden hour",
+        "negative_prompt": "blurry, low quality",
+        "seed": 1337,
+        "width": 512,
+        "height": 512,
+        "num_outputs": 1,
+        "num_inference_steps": 30,
+        "guidance_scale": 7.5,
+        "sampler_name": "euler_a",
+        "use_stable_diffusion_model": "sd-v1-5",
+        "vram_usage_level": "balanced",
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+  <Tab title="img2img">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/render \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "prompt": "a cat in an oil painting style",
+        "init_image": "<base64-encoded PNG>",
+        "prompt_strength": 0.6,
+        "seed": 42,
+        "width": 512,
+        "height": 512,
+        "num_inference_steps": 30,
+        "guidance_scale": 7.5,
+        "use_stable_diffusion_model": "sd-v1-5",
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+  <Tab title="With LoRA + upscaling">
+    ```bash
+    curl --request POST \
+      --url http://localhost:9000/render \
+      --header 'Content-Type: application/json' \
+      --data '{
+        "prompt": "a woman portrait, studio lighting",
+        "seed": 99,
+        "width": 512,
+        "height": 768,
+        "num_inference_steps": 25,
+        "guidance_scale": 8,
+        "use_stable_diffusion_model": "deliberate-v2",
+        "use_lora_model": "detail-tweaker",
+        "lora_alpha": 0.7,
+        "use_upscale": "realesrgan",
+        "upscale_amount": 4,
+        "use_face_correction": "GFPGANv1.3",
+        "session_id": "my-session"
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+### Polling the stream
+
+After submitting a render request, poll the stream URL returned in the response:
+
+```bash
+curl http://localhost:9000/image/stream/4472489424
+```
+
+The server streams newline-delimited JSON fragments during generation and closes the connection when the task completes or fails.

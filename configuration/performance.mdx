@@ -1,0 +1,140 @@
+---
+title: "Optimize Easy Diffusion performance and VRAM usage"
+description: "Tune VRAM usage levels, enable multi-GPU rendering, configure image streaming, and set backend flags to get the best generation speed from your hardware."
+---
+
+Easy Diffusion is designed to run on a wide range of hardware — from entry-level GPUs with 2 GB of VRAM to high-end multi-GPU workstations. The options on this page let you balance generation speed against memory use, take advantage of multiple GPUs, and work around hardware-specific limitations.
+
+## Minimum hardware requirements
+
+| Resource | Minimum |
+|----------|---------|
+| System RAM | 8 GB |
+| GPU VRAM | 2 GB (GPU mode) |
+| Disk space | 25 GB |
+| GPU | NVIDIA (CUDA 3.7+), AMD (ROCm 5.2+), or Apple Silicon |
+
+CPU-only mode is supported on all platforms but is significantly slower than GPU rendering.
+
+## VRAM usage levels
+
+The `vram_usage_level` setting controls how much of your GPU's memory Easy Diffusion occupies at once. Change it from the **Settings** tab or directly in `config.yaml`.
+
+<Tabs>
+  <Tab title="Settings tab">
+    Open the **Settings** tab, find **VRAM usage**, and choose one of the three levels. The change takes effect for the next render task.
+  </Tab>
+  <Tab title="config.yaml">
+    ```yaml
+    vram_usage_level: balanced  # "low", "balanced", or "medium"
+    ```
+  </Tab>
+</Tabs>
+
+### Level comparison
+
+<CardGroup cols={3}>
+  <Card title="low" icon="battery-low">
+    Generates 512×512 images with less than 2 GB of GPU RAM, and 768×768 images with less than 3 GB. Slower because weights are swapped in and out of VRAM during generation.
+  </Card>
+  <Card title="balanced" icon="battery-half">
+    Default level. Works well for most cards with 4–8 GB of VRAM. Good trade-off between speed and memory use.
+  </Card>
+  <Card title="medium" icon="battery-full">
+    Keeps more of the model loaded in VRAM, which speeds up generation but requires more memory. Recommended for cards with 8 GB or more.
+  </Card>
+</CardGroup>
+
+<Tip>
+On an NVIDIA RTX 3060 12 GB, Easy Diffusion generates a 512×512 image in about 5 seconds using the `euler_a` sampler at the `balanced` level.
+</Tip>
+
+## VAE tiling
+
+VAE tiling (`enable_vae_tiling`) is enabled by default. It splits large images into tiles during the VAE decoding step so that you can generate high-resolution images without running out of VRAM. You will not normally need to change this setting.
+
+If you are writing a plugin or API client and want to disable tiling, pass `"enable_vae_tiling": false` in the render request body.
+
+## Multi-GPU rendering
+
+Easy Diffusion can spread render tasks across multiple GPUs automatically. Set `render_devices` to `auto` (the default) and the app will select all GPUs that have at least 65% of the free memory of your best GPU. Tasks are queued and distributed across the active devices.
+
+To target specific GPUs, set `render_devices` to a comma-separated list of device identifiers:
+
+```yaml
+# Use two specific NVIDIA GPUs
+render_devices: cuda:0,cuda:1
+
+# Use the first AMD GPU only
+render_devices: hip:0
+
+# Let Easy Diffusion decide automatically
+render_devices: auto
+```
+
+<Note>
+You can also change `render_devices` from the **Settings** tab without editing `config.yaml`. The new device selection takes effect immediately without restarting.
+</Note>
+
+## CPU mode
+
+When no compatible GPU is found, Easy Diffusion falls back to CPU rendering automatically. You can also force CPU mode by setting `render_devices: cpu` in `config.yaml`. CPU generation is much slower — expect several minutes per image rather than seconds.
+
+## Live image preview
+
+Easy Diffusion can show intermediate steps of the generation process as the image is being drawn. This is controlled by two settings in the render request:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `stream_image_progress` | `false` | Enable live preview during rendering. |
+| `stream_image_progress_interval` | `5` | Number of inference steps between each preview update. |
+
+Enable **Live Preview** from the UI to turn on streaming. Lower the interval if you want more frequent updates, keeping in mind that very low values add some overhead.
+
+## Task queue
+
+Every render request is added to an internal task queue. You can submit multiple prompts without waiting for the current task to finish — they will be processed in order. The queue length is shown in the UI and is also returned in the `/image/stream/{task_id}` response.
+
+## TensorRT acceleration
+
+For NVIDIA GPUs, TensorRT can significantly speed up inference after a one-time model compilation step. Install the TensorRT package from the **Settings** tab under **Packages**, then enable it per model in the render settings.
+
+<Warning>
+TensorRT requires a compilation step that can take several minutes the first time a model is used. Compiled engines are saved for subsequent runs.
+</Warning>
+
+## xFormers memory-efficient attention
+
+xFormers provides memory-efficient attention operators that can reduce VRAM usage and improve throughput on NVIDIA GPUs. It is installed automatically when available. If you see errors related to xFormers, you can disable it by adding `--disable-xformers` to `COMMANDLINE_ARGS` in `backend_config`:
+
+```yaml
+backend_config:
+  COMMANDLINE_ARGS: "--disable-xformers"
+```
+
+## Tips for generating large images
+
+<AccordionGroup>
+  <Accordion title="Start at a lower resolution, then upscale">
+    Generate at 512×512 or 768×768 and use the built-in upscalers (RealESRGAN, SwinIR, latent upscaler) to enlarge the result. This uses far less VRAM than generating natively at high resolution.
+  </Accordion>
+  <Accordion title="Use the low VRAM level">
+    Switch `vram_usage_level` to `low` if you get out-of-memory errors when generating at resolutions above 768×768.
+  </Accordion>
+  <Accordion title="Force full precision if you see corrupted images">
+    Some NVIDIA 16xx GPUs produce garbled or black images at half precision. Set `FORCE_FULL_PRECISION: "1"` under `backend_config` in `config.yaml` to switch to float32:
+
+    ```yaml
+    backend_config:
+      FORCE_FULL_PRECISION: "1"
+    ```
+  </Accordion>
+  <Accordion title="Use backend_config COMMANDLINE_ARGS for cross-attention optimizations">
+    If you are running a backend that supports it, you can pass extra flags via `COMMANDLINE_ARGS`:
+
+    ```yaml
+    backend_config:
+      COMMANDLINE_ARGS: "--opt-split-attention"
+    ```
+  </Accordion>
+</AccordionGroup>

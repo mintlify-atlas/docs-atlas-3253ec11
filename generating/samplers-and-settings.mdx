@@ -1,0 +1,162 @@
+---
+title: "Samplers, schedulers, and image settings explained"
+description: "A reference for Easy Diffusion's image settings: samplers, schedulers, inference steps, guidance scale, image size, tiling, seed, and output format."
+---
+
+Easy Diffusion exposes a full set of image generation parameters through the **Image Settings** panel. Most users get good results with the defaults, but understanding what each setting does lets you make deliberate tradeoffs between speed, quality, style, and reproducibility. This page explains every major parameter and when to adjust it.
+
+## Samplers
+
+A sampler is the algorithm that guides the denoising process — the mathematical method used to convert random noise into a coherent image over multiple steps. Different samplers produce different textures, sharpness, and levels of coherence at the same step count.
+
+### Core samplers (available across all engines)
+
+| Sampler | Notes |
+|---|---|
+| **PLMS** | Early sampler. Stable, predictable results. |
+| **DDIM** | Fast and deterministic. Good for reproducibility. |
+| **Heun** | Higher-order method. Good quality at moderate step counts. |
+| **Euler** | Efficient and widely used. Reliable across most models. |
+| **Euler Ancestral** | Default selection. Adds stochasticity per step; produces varied, detailed results. |
+| **DPM2** | Second-order sampler. Generally sharper than DDIM at the same steps. |
+| **DPM2 Ancestral** | Ancestral variant of DPM2. More variation per step. |
+| **LMS** | Linear multistep. Smooth results, competitive at lower step counts. |
+| **DPM Solver** | Fast convergence. Can produce good images in 20–30 steps. |
+| **DPM++ 2s Ancestral** | High-quality ancestral sampler. Popular choice for detailed images. |
+| **DPM++ 2m** | Fast and high-quality. Good default for most workflows. |
+| **DPM++ 2m SDE** | SDE variant; adds stochastic noise for more texture. |
+| **DPM++ SDE** | Stochastic differential equation sampler. Good for fine detail. |
+| **DDPM** | Denoising diffusion probabilistic model. Slower but can be very coherent. |
+| **UniPC** | Unified predictor-corrector. Fast convergence, high quality at low steps. |
+| **DEIS** | Diffusion exponential integrator sampler. Competitive at 20–25 steps. |
+
+### Additional samplers (v3.5 / Forge engine)
+
+| Sampler | Notes |
+|---|---|
+| **DDIM CFG++** | CFG++ variant of DDIM. Improved prompt adherence. |
+| **DPM Fast** | Optimized for speed. Lower quality at very few steps. |
+| **DPM++ 2m SDE Heun** | Heun correction applied to DPM++ 2m SDE. |
+| **DPM++ 3M SDE** | Third-order multistep SDE. Higher quality with more steps. |
+| **Restart** | Restarts the denoising trajectory mid-generation for improved detail. |
+| **Heun PP2** | Second-order Heun predictor with improved accuracy. |
+| **IPNDM** | Improved PNDM. |
+| **IPNDM_V** | Velocity-parameterized variant. |
+| **LCM** | Latent Consistency Model sampler. Very fast — good results in 4–8 steps. |
+
+<Tip>
+**Euler Ancestral** is the default and a reliable all-rounder. For faster generation with fewer steps, try **UniPC** or **DPM++ 2m**. For LCM-based models, use the **LCM** sampler with 4–8 steps.
+</Tip>
+
+## Schedulers
+
+Schedulers (available in v3.5 / Forge engine) define the noise schedule — how much noise is removed at each denoising step. They complement the sampler choice and can significantly affect texture and coherence.
+
+| Scheduler | Notes |
+|---|---|
+| **Automatic** | Easy Diffusion picks the best scheduler for the selected model. |
+| **Uniform** | Evenly spaced noise levels across steps. |
+| **Karras** | Concentrates steps near low-noise levels. Often improves sharpness. |
+| **Exponential** | Exponential decay of noise level. |
+| **Polyexponential** | Polynomial-exponential blend. |
+| **SGM Uniform** | Stochastic generative model uniform schedule. |
+| **KL Optimal** | KL-divergence optimal schedule. |
+| **Simple** | Simple linear schedule. |
+| **Normal** | Standard normal distribution schedule. |
+| **DDIM** | Classic DDIM schedule. |
+| **Beta** | Beta distribution schedule. |
+| **Turbo** | Aggressive schedule for very fast generation at low steps. |
+| **Align Your Steps** | Research-based schedule optimized for specific step counts. |
+| **Align Your Steps GITS** | GITS variant of Align Your Steps. |
+| **Align Your Steps 11** | Tuned for 11-step generation. |
+| **Align Your Steps 32** | Tuned for 32-step generation. |
+
+## Inference steps
+
+`num_inference_steps` (default: `50`) controls how many denoising passes the model runs.
+
+| Steps | Trade-off |
+|---|---|
+| `10 – 20` | Fast, suitable for quick previews. Quality may be lower. |
+| `20 – 30` | Good balance for most samplers. |
+| `40 – 60` | High quality. Diminishing returns above 50 for most samplers. |
+| `> 80` | Very slow, minimal quality gain for standard samplers. |
+
+<Note>
+LCM and UniPC samplers are designed for low step counts. Use **LCM** with 4–8 steps, and **UniPC** with 15–25 steps for best results.
+</Note>
+
+## Guidance scale
+
+`guidance_scale` (default: `7.5`) controls how strongly the model adheres to your prompt, also called CFG (Classifier-Free Guidance) scale.
+
+| Value | Effect |
+|---|---|
+| `1.0` | Very little prompt adherence; highly creative and unpredictable. |
+| `5.0 – 8.0` | Balanced. Good detail with natural variation. |
+| `7.5` | Default. Works well for most prompts. |
+| `10 – 15` | Strong prompt adherence. Colors and composition become more literal. |
+| `> 15` | Over-saturation and artifacts become common. |
+
+## Distilled guidance scale
+
+`distilled_guidance_scale` (default: `3.5`) is used only with **Flux** and **Chroma** models. These distilled models use a separate guidance mechanism, and this parameter controls its strength. The standard `guidance_scale` field has no effect when a Flux or Chroma model is loaded.
+
+<Note>
+The UI automatically shows or hides the Distilled Guidance field based on the model type you have selected.
+</Note>
+
+## Image size
+
+`width` and `height` (both default: `512`) set the output image dimensions in pixels. Use multiples of 64 for all values.
+
+| Model family | Recommended resolution |
+|---|---|
+| SD 1.x (SD 1.4, SD 1.5) | 512×512 |
+| SD 2.x (SD 2.0, SD 2.1) | 768×768 or larger |
+| SDXL | 1024×1024 (or 1152×896, 896×1152, etc.) |
+| Flux / Chroma | 1024×1024 or any high-resolution multiple of 64 |
+
+<Warning>
+Generating images at resolutions significantly above a model's training resolution (e.g. 1024×1024 on an SD 1.5 model) often produces duplicate subjects, tiling artifacts, or incoherent compositions. Use upscaling instead.
+</Warning>
+
+## Seed
+
+`seed` (default: `42`) is the random number that initializes the noise field. Two generations with identical prompts, settings, and seed will produce identical images.
+
+<CardGroup cols={2}>
+  <Card title="Fixed seed" icon="lock">
+    Use a fixed seed when iterating on a composition. Lock the seed, then change the prompt or guidance scale to see how variations affect the same underlying noise pattern.
+  </Card>
+  <Card title="Random seed" icon="shuffle">
+    Enable the **Random** checkbox next to the seed field to generate a different result each time. Useful during exploration when you want maximum variety.
+  </Card>
+</CardGroup>
+
+## Seamless tiling
+
+The `tiling` parameter generates images that repeat seamlessly in one or both directions — useful for creating textures for games, patterns, or backgrounds.
+
+| Mode | Effect |
+|---|---|
+| `None` | Default. No tiling. |
+| `x` | Tiles horizontally only. |
+| `y` | Tiles vertically only. |
+| `xy` | Tiles in both directions. Fully seamless texture. |
+
+<Tip>
+Seamless tiling works best at 512×512 resolution on SD 1.x models. Use prompts like `rock texture, seamless, top-down` to guide the model toward tile-friendly compositions.
+</Tip>
+
+## Output format
+
+Easy Diffusion supports three output formats, configured via `output_format` (default: `jpeg`):
+
+| Format | `output_format` | Best for |
+|---|---|---|
+| JPEG | `jpeg` | Smallest file size. Default quality `75`. |
+| PNG | `png` | Lossless. Larger files, no compression artifacts. |
+| WEBP | `webp` | Smaller than PNG, supports lossless mode. |
+
+For WEBP, enable **Lossless** (`output_lossless: true`) to save without compression artifacts while keeping file sizes smaller than PNG. Adjust **Image Quality** (`output_quality`, default: `75`) for JPEG and lossy WEBP to trade file size against visual quality.

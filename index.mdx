@@ -1,97 +1,74 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Easy Diffusion: AI Art on Your PC in One Click"
+description: "Easy Diffusion lets you generate stunning AI artwork locally on Windows, Mac, or Linux — no technical knowledge or pre-installed software required."
 ---
 
-## Setting up
+Easy Diffusion is a free, open-source application that brings the power of Stable Diffusion to your desktop with a friendly browser-based interface. Download the installer for your operating system, run it once, and start creating AI-generated images from text prompts — no command line, no Python setup, no cloud accounts needed.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download and install Easy Diffusion on Windows, Mac, or Linux in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Generate your first image and explore the core features of the UI.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Generating Images" icon="image" href="/generating/text-to-image">
+    Learn text-to-image, image-to-image, and inpainting workflows.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Models & Add-ons" icon="puzzle-piece" href="/models/using-models">
+    Add custom Stable Diffusion models, LoRAs, ControlNets, and more.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can create
 
-Everything you need to create world-class documentation.
+Easy Diffusion supports multiple generation modes and a growing library of AI models so you can produce exactly the images you have in mind.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Text to Image" icon="wand-magic-sparkles" href="/generating/text-to-image">
+    Describe your image in words and let the AI bring it to life.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Image to Image" icon="arrows-rotate" href="/generating/image-to-image">
+    Transform an existing photo or sketch using an AI prompt.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Inpainting" icon="pen-ruler" href="/generating/inpainting">
+    Selectively edit or replace parts of an image with the built-in editor.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="ControlNet" icon="sliders" href="/models/controlnet">
+    Guide generation using poses, edges, depth maps, and more.
   </Card>
-</Columns>
+  <Card title="Upscaling" icon="magnifying-glass-plus" href="/models/upscaling-face-correction">
+    Enlarge and sharpen images with RealESRGAN, SwinIR, and others.
+  </Card>
+  <Card title="UI Plugins" icon="plug" href="/plugins/using-plugins">
+    Extend the interface with community-built plugins.
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Get started in three steps
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Download the installer">
+    Visit the [GitHub releases page](https://github.com/easydiffusion/easydiffusion/releases/latest) and download the installer for your operating system — Windows `.exe`, Mac `.zip`, or Linux `.zip`.
+  </Step>
+  <Step title="Run Easy Diffusion">
+    On Windows, run `Easy-Diffusion-Windows.exe`. On Mac and Linux, unzip the archive and run `./start.sh` from a terminal. The app will finish installing automatically and open in your browser.
+  </Step>
+  <Step title="Generate your first image">
+    Type a prompt in the text box — for example, `a photograph of a mountain lake at sunset` — and click **Generate**. Your image will appear in seconds.
+  </Step>
+</Steps>
+
+<Note>
+  Easy Diffusion requires at least 8 GB of system RAM and 25 GB of free disk space. A compatible NVIDIA, AMD, or Apple Silicon GPU is recommended but not required — you can also generate on CPU.
+</Note>
+
+## Supported models and engines
+
+Easy Diffusion ships with three backend engines. You can switch between them in the **Settings** tab without reinstalling anything.
+
+| Engine | Version | Supports |
+|--------|---------|---------|
+| Diffusers (default) | v3.0 | SD 1.x, SD 2.x, SDXL, LoRA, ControlNet |
+| Forge WebUI | v3.5 | Flux, Chroma, SD3, LyCORIS, 42 ControlNet filters |
+| sdkit3 | v4 (preview) | Z-Image, Flux 1 & 2, quantized models |

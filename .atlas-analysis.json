@@ -1,0 +1,118 @@
+{
+  "projectType": "saas",
+  "projectName": "Easy Diffusion",
+  "projectDescription": "A 1-click desktop application that provides a friendly browser UI for generating AI artwork using Stable Diffusion, requiring no technical knowledge to install or use.",
+  "theme": "almond",
+  "primaryColor": "#e2d0bc",
+  "lightColor": "#555555",
+  "darkColor": "#a9b7bd",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Generating Images",
+            "pages": [
+              "generating/text-to-image",
+              "generating/image-to-image",
+              "generating/inpainting",
+              "generating/prompt-guide",
+              "generating/samplers-and-settings"
+            ]
+          },
+          {
+            "group": "Models & Add-ons",
+            "pages": [
+              "models/using-models",
+              "models/lora-embeddings",
+              "models/controlnet",
+              "models/upscaling-face-correction",
+              "models/merging-models"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/settings",
+              "configuration/performance",
+              "configuration/network-access"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Extend & Develop",
+        "groups": [
+          {
+            "group": "Plugins",
+            "pages": [
+              "plugins/using-plugins",
+              "plugins/writing-ui-plugins",
+              "plugins/writing-server-plugins"
+            ]
+          },
+          {
+            "group": "HTTP API",
+            "pages": [
+              "api/overview",
+              "api/render",
+              "api/filter",
+              "api/models"
+            ]
+          },
+          {
+            "group": "Troubleshooting",
+            "pages": [
+              "troubleshooting/common-issues",
+              "troubleshooting/gpu-compatibility"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "1-click installer for Windows, Linux, and Mac with no technical knowledge required",
+    "Text-to-image, image-to-image, and inpainting generation modes",
+    "ControlNet support for guided image generation (pose, depth, edge, etc.)",
+    "Multiple backend engines: diffusers (v3.0), Forge WebUI (v3.5), and sdkit3 (v4)",
+    "Support for Stable Diffusion, SDXL, Flux, Chroma, and quantized models",
+    "Task queue for batching multiple generation requests",
+    "Live preview while the AI is drawing",
+    "Upscaling (RealESRGAN, ESRGAN, SwinIR) and face correction (GFPGAN, CodeFormer)",
+    "LoRA, LyCORIS, textual inversion embeddings, and VAE support",
+    "UI and server plugin system for community extensions",
+    "Multi-GPU support with automatic device detection",
+    "Image modifier library with style tags and thumbnails",
+    "16+ samplers and 15+ schedulers",
+    "Auto-updater and developer console"
+  ],
+  "publicApiSurface": [
+    "POST /render — Generate images from a text or image prompt",
+    "POST /filter — Apply upscaling or face correction filters to images",
+    "POST /model/merge — Merge two Stable Diffusion models at a given ratio",
+    "GET /image/stream/{task_id} — Stream live image generation progress",
+    "GET /image/stop — Stop a currently running generation task",
+    "GET /image/tmp/{task_id}/{img_id} — Retrieve a temporary generated image",
+    "GET /get/app_config — Read current application configuration",
+    "GET /get/system_info — Get GPU/device and system information",
+    "GET /get/models — List available models",
+    "GET /get/modifiers — List available image modifier tags",
+    "GET /get/ui_plugins — List installed UI plugins",
+    "POST /app_config — Update application configuration",
+    "GET /ping — Health check and session status",
+    "POST /tunnel/cloudflare/start — Start a Cloudflare tunnel for remote access",
+    "POST /tunnel/cloudflare/stop — Stop the Cloudflare tunnel",
+    "POST /package/{package_name} — Install or uninstall optional packages",
+    "GET /sha256/{obj_path} — Get the SHA256 hash of a model file"
+  ]
+}

@@ -1,0 +1,130 @@
+---
+title: "Add LoRA models and TI embeddings in Easy Diffusion"
+description: "Use LoRA, LyCORIS, and textual inversion embeddings in Easy Diffusion to steer image style, add characters, or reinforce concepts in your prompts."
+---
+
+LoRA (Low-Rank Adaptation) models and textual inversion embeddings are two popular ways to customize image generation without replacing your base model. LoRAs are small adapter files that modify the weights of an existing model, while embeddings are learned token vectors that represent specific concepts, art styles, or characters. Both work alongside any Stable Diffusion base model and can be combined freely.
+
+## LoRA models
+
+### Adding LoRAs
+
+Place your LoRA files in the `models/lora/` folder. Supported extensions: `.ckpt`, `.safetensors`, `.sft`, `.pt`.
+
+```
+models/
+└── lora/
+    ├── my-character.safetensors
+    └── art-styles/
+        └── watercolor.safetensors
+```
+
+Sub-folders are supported — all LoRA files are found recursively.
+
+### Using LoRAs in prompts
+
+Select one or more LoRAs from the **LoRA** section in the Image Settings panel. Each LoRA has a strength slider that maps to the `lora_alpha` parameter (default `0`, range typically `-2` to `2`).
+
+The `use_lora_model` parameter accepts either a single string or a list of strings, so you can stack multiple LoRAs in one generation:
+
+```
+use_lora_model: ["my-character", "watercolor"]
+lora_alpha: [0.8, 0.6]
+```
+
+<Tip>
+  Start with `lora_alpha` values between `0.5` and `1.0`. Higher values apply the LoRA more strongly, but going beyond `1.0` can distort the image. Negative values invert the LoRA's effect.
+</Tip>
+
+### LyCORIS models (v3.5+)
+
+Easy Diffusion v3.5 adds support for LyCORIS, an extended family of LoRA-style adapters with different training architectures. Place them in `models/lora/` alongside regular LoRAs — Easy Diffusion detects the type automatically.
+
+<CardGroup cols={2}>
+  <Card title="LoCon" icon="layer-group">
+    Full convolutional LoRA. Better at capturing fine textures and structural details.
+  </Card>
+  <Card title="Hada" icon="layer-group">
+    Hadamard product. More expressive than standard LoRA for complex styles.
+  </Card>
+  <Card title="IA3" icon="layer-group">
+    Inhibit and Amplify. Lightweight adapter with a smaller file footprint.
+  </Card>
+  <Card title="Lokr" icon="layer-group">
+    Kronecker product. Efficient training and compact file size.
+  </Card>
+</CardGroup>
+
+### Adding notes and importing prompts
+
+The LoRA panel in the UI includes two helper features:
+
+- **Add notes** — attach a text note to any LoRA file to remind yourself which prompts work well with it.
+- **Import from Civitai** — click the **Import from Civitai** button to automatically fetch recommended trigger words and example prompts for the LoRA directly from the Civitai model page.
+
+## Textual inversion embeddings
+
+Textual inversion embeddings are concept vectors stored as small files that work like special tokens in your prompt.
+
+### Adding embeddings
+
+Place embedding files in `models/embeddings/`. Supported extensions: `.pt`, `.bin`, `.safetensors`, `.sft`.
+
+```
+models/
+└── embeddings/
+    ├── bad-hands-5.pt
+    └── style-gothic.safetensors
+```
+
+### Using embeddings in prompts
+
+There are two ways to use an embedding:
+
+<Tabs>
+  <Tab title="Type the name in your prompt">
+    Use the embedding file's name (without the extension) directly in your prompt:
+
+    ```
+    portrait of a woman, style-gothic, detailed lighting
+    ```
+
+    Easy Diffusion recognizes the token and loads the embedding automatically via `use_embeddings_model`.
+  </Tab>
+  <Tab title="Use the Embeddings button">
+    Click the **+ Embeddings** button in the Image Settings panel to open a visual picker. Thumbnails are shown for embeddings that have them, making it easier to browse a large collection. Click an embedding to insert it into your prompt.
+  </Tab>
+</Tabs>
+
+### Adding thumbnails to embeddings
+
+To help identify embeddings visually, you can attach a thumbnail image:
+
+<Steps>
+  <Step title="Open the Embeddings panel">
+    Click **+ Embeddings** in the Image Settings panel.
+  </Step>
+  <Step title="Upload a thumbnail">
+    Find your embedding in the list and click the **Upload Thumbnail** button. Select any image file to use as the preview.
+  </Step>
+</Steps>
+
+## Hypernetworks
+
+Hypernetworks are adapter layers that modify the attention mechanism of the base model. Place hypernetwork files (`.pt`, `.safetensors`, `.sft`) in `models/hypernetwork/`.
+
+Select a hypernetwork using `use_hypernetwork_model` in the Image Settings panel. Adjust how strongly it influences the output with the `hypernetwork_strength` slider (default `0`). Values between `0.5` and `1.0` are typical.
+
+<Note>
+  Hypernetworks were an earlier technique that has largely been superseded by LoRAs. If you have a choice, LoRAs generally produce more predictable and higher-quality results.
+</Note>
+
+## Comparison
+
+| Feature | LoRA | LyCORIS | Embedding | Hypernetwork |
+|---------|------|---------|-----------|--------------|
+| Folder | `models/lora/` | `models/lora/` | `models/embeddings/` | `models/hypernetwork/` |
+| Multiple at once | Yes (`use_lora_model` list) | Yes | Yes | Yes (`use_hypernetwork_model` list) |
+| Strength control | `lora_alpha` | `lora_alpha` | Via prompt weight | `hypernetwork_strength` |
+| SDXL compatible | Yes | Yes | Yes | Limited |
+| v3.5 required | LyCORIS only | Yes | No | No |
